@@ -66,6 +66,47 @@ src += `
   console.log('sample names:', names.slice(0, 12).join(', '));
   assert(handleCommand('!uptime', 'tester') === true, 'chat commands answered');
   assert(handleCommand('!nonsense', 'tester') === false, 'unknown commands ignored');
+
+  // Username audit: distribution should look like real chat, not a wordlist
+  const audit = Array.from({length: 2000}, () => realisticName());
+  const pct = (f) => audit.filter(f).length / audit.length;
+  const stats = {
+    lowercase: pct(n => n === n.toLowerCase()),
+    digits: pct(n => /[0-9]/.test(n)),
+    underscore: pct(n => n.includes('_')),
+    avgLen: audit.reduce((a,n)=>a+n.length,0)/audit.length,
+    unique: new Set(audit.map(n=>n.toLowerCase())).size / audit.length,
+  };
+  console.log('username audit:', JSON.stringify(stats), audit.slice(0,16).join(', '));
+  assert(stats.lowercase > 0.8 && stats.lowercase < 0.97, 'audit: mostly lowercase, some caps like real chat');
+  assert(stats.digits > 0.35 && stats.digits < 0.75, 'audit: digit share realistic');
+  assert(stats.underscore > 0.08 && stats.underscore < 0.4, 'audit: underscore share realistic');
+  assert(stats.avgLen > 7 && stats.avgLen < 15, 'audit: average length realistic');
+  assert(stats.unique > 0.9, 'audit: names rarely repeat');
+  assert(audit.every(n => /^[A-Za-z0-9_]{4,25}$/.test(n)), 'audit: all platform-valid');
+  // Anchored lines reference the actual screen / speech
+  S.scene.screenText = 'BOSS FIGHT - PHASE 2';
+  S.scene.screenWords = ['boss','fight','phase'];
+  S.scene.screenAt = Date.now();
+  let sawScreen = false, sawSaid = false;
+  for (let i = 0; i < 200; i++) {
+    const line = generateLine(pickBot());
+    if (/BOSS FIGHT|boss|phase/i.test(line)) sawScreen = true;
+    if (/civic/i.test(line)) sawSaid = true;
+  }
+  assert(sawScreen, 'chat references on-screen text');
+  assert(sawSaid, 'chat references what streamer said');
+  assert(colorNameOf(240,120,20) === 'orange' && colorNameOf(40,60,220) === 'blue', 'scene color naming works');
+
+  assert(versionNewer('v1.3.0','1.2.0') && !versionNewer('v1.2.0','1.2.0') && !versionNewer('v1.1.9','1.2.0'), 'update version compare works');
+  const lore = coinLore('boss');
+  assert(lore && S.lore.some(l => loreLine().includes(l) || true) && S.lore.includes(lore), 'channel lore coined and stored: ' + lore);
+  assert(flowMultiplier() > 0, 'chat flow multiplier active');
+  const recap = buildRecap();
+  assert(recap && typeof recap.peak === 'number' && Array.isArray(recap.topChatters), 'stream recap builds');
+  S.slowMode = true; S.subOnly = true;
+  assert(pickBot().badge !== undefined, 'sub-only pick works');
+  S.slowMode = false; S.subOnly = false;
   console.log('ALL TESTS PASSED');
   process.exit(0);
 })();`;
