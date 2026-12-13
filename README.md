@@ -19,6 +19,8 @@ cloud, nothing posted anywhere.
 
 ![New in v1.3.0](docs/v130.png)
 
+![New in v1.4.0](docs/v140.png)
+
 > **Practice, not pretend.** StreamSim is for rehearsing, testing layouts, and
 > entertainment. The overlay carries an "AI SIMULATED CHAT" label — keep it
 > visible on public streams. It never creates accounts, never posts to
@@ -104,6 +106,24 @@ built-in **Demo scene** to test chat with zero setup.
   overlay pre-wired.
 
 ![Modes, games and real chat](docs/modes.png)
+
+## Game packs, plugins & languages
+
+Pick a **game-aware pack** (FPS, racing, horror, just chatting, music
+production, RPG, sports) and chat vocabulary shifts to match. Viewers also
+talk by **source** — raid crowds, YouTube-style, Kick-style, and regulars each
+have their own flavor. Chat speaks **English, Spanish, Portuguese, or German**.
+
+**Plugins** are single JSON files (chat lines, emotes, accent theme) you
+install in-app and share via pull request — see [plugins/](plugins/).
+
+## Mobile companion & desktop app
+
+Start with `STREAMSIM_WEB_BIND=0.0.0.0` and the app shows a QR code: scan it
+and your phone becomes a chat + controls companion on your home Wi-Fi
+(token-protected). Prefer a real app window? `start-desktop.bat` launches the
+Electron desktop wrapper with system tray; `npm run dist` in `desktop/`
+builds installers.
 
 ## Themes & profile
 

@@ -1,4 +1,4 @@
-// StreamSim v1.3.0 — local fake-audience server. No npm dependencies.
+// StreamSim v1.4.0 — local fake-audience server. No npm dependencies.
 // - Serves the web UI on http://localhost:8787
 // - Listens for an OBS RTMP stream on rtmp://localhost:1935/live (stream key: stream)
 // - Turns it into low-latency HLS for the preview + a fresh snapshot every 2s
@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const WEB_PORT = parseInt(process.env.STREAMSIM_WEB_PORT || '8787', 10);
 const RTMP_PORT = parseInt(process.env.STREAMSIM_RTMP_PORT || '1935', 10);
 // RTMP binds to localhost by default; set STREAMSIM_RTMP_BIND=0.0.0.0 to accept
@@ -17,6 +17,17 @@ const RTMP_PORT = parseInt(process.env.STREAMSIM_RTMP_PORT || '1935', 10);
 const RTMP_BIND = process.env.STREAMSIM_RTMP_BIND || '127.0.0.1';
 // Set STREAMSIM_TRANSCODE=1 if OBS sends HEVC/AV1 (browsers need H.264 for HLS).
 const TRANSCODE = process.env.STREAMSIM_TRANSCODE === '1';
+// Web UI binds to localhost unless STREAMSIM_WEB_BIND=0.0.0.0 (mobile companion on home Wi-Fi).
+const WEB_BIND = process.env.STREAMSIM_WEB_BIND || '127.0.0.1';
+const crypto = require('crypto');
+const os = require('os');
+const CONTROL_TOKEN = crypto.randomBytes(12).toString('hex');
+function lanIp() {
+  for (const ifaces of Object.values(os.networkInterfaces())) {
+    for (const i of ifaces || []) if (i.family === 'IPv4' && !i.internal) return i.address;
+  }
+  return null;
+}
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
 const STREAM_DIR = path.join(ROOT, 'stream');
@@ -172,7 +183,14 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       version: VERSION, ingest: ingestState, liveSince,
       rtmp: `rtmp://localhost:${RTMP_PORT}/live`, streamKey: 'stream', lastError,
+      webBind: WEB_BIND, lanIp: lanIp(), webPort: WEB_PORT,
     });
+  }
+
+  if (p === '/api/control-token') {
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+    if (!local) return sendJson(res, 403, { error: 'local only' });
+    return sendJson(res, 200, { token: CONTROL_TOKEN, lanIp: lanIp(), webPort: WEB_PORT, webBind: WEB_BIND });
   }
 
   if (p === '/api/self-update' && req.method === 'POST') {
@@ -198,6 +216,10 @@ const server = http.createServer(async (req, res) => {
     req.on('end', () => {
       try {
         const ev = JSON.parse(raw);
+        if (ev.type === 'control' && ev.token !== CONTROL_TOKEN) {
+          return sendJson(res, 403, { error: 'bad control token' });
+        }
+        delete ev.token;
         ev.id = ++overlaySeq;
         overlayEvents.push(ev);
         if (overlayEvents.length > 150) overlayEvents.shift();
@@ -279,9 +301,10 @@ const server = http.createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end('not found'); }
 });
 
-server.listen(WEB_PORT, '127.0.0.1', () => {
+server.listen(WEB_PORT, WEB_BIND, () => {
   console.log(`[streamsim] v${VERSION} running`);
   console.log(`[streamsim] Open:  http://localhost:${WEB_PORT}`);
+  if (WEB_BIND === '0.0.0.0' && lanIp()) console.log(`[streamsim] Mobile companion: http://${lanIp()}:${WEB_PORT}/mobile.html (token link in the app)`);
   console.log(`[streamsim] OBS:   Server rtmp://localhost:${RTMP_PORT}/live   Stream key: stream`);
   startIngest();
 });
