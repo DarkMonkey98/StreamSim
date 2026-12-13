@@ -107,6 +107,15 @@ src += `
   S.slowMode = true; S.subOnly = true;
   assert(pickBot().badge !== undefined, 'sub-only pick works');
   S.slowMode = false; S.subOnly = false;
+
+  assert(coinEmote().length >= 4 && emoteLine().includes(S.channelEmote), 'channel emote coined and spammed: ' + S.channelEmote);
+  assert(['morning','afternoon','evening','late night'].includes(daypart()) && daypartLine().length > 3, 'time-of-day crowd works');
+  S.live = true; soundHist = []; lastSoundEventAt = 0;
+  let kind = null;
+  for (let i = 0; i < 10; i++) kind = analyzeSound(0.01);
+  lastSoundEventAt = 0;
+  for (let i = 0; i < 4; i++) kind = analyzeSound(0.5) || kind;
+  assert(kind === 'drop' || kind === 'burst' || kind === 'beat', 'sound pattern detected: ' + kind);
   console.log('ALL TESTS PASSED');
   process.exit(0);
 })();`;
