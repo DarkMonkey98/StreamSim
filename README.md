@@ -1,6 +1,6 @@
 # StreamSim — your own audience
 
-![StreamSim banner](docs/banner.png?v=143)
+![StreamSim banner](docs/banner.png?v=144)
 
 **Stream OBS into it. A simulated crowd watches, remembers the last 5 minutes, and chats like it means it.**
 
@@ -11,19 +11,19 @@ questions, and remember what happened a few minutes ago. Practice streaming,
 test your overlay, rehearse a launch, or just enjoy the vibe — no account, no
 cloud, nothing posted anywhere.
 
-![StreamSim chat in action (illustration)](docs/demo.gif?v=143)
+![StreamSim chat in action (illustration)](docs/demo.gif?v=144)
 
-![StreamSim main window (illustration)](docs/screenshot.png?v=143)
+![StreamSim main window (illustration)](docs/screenshot.png?v=144)
 
-![How StreamSim works](docs/how-it-works.png?v=143)
+![How StreamSim works](docs/how-it-works.png?v=144)
 
-![New in v1.3.0](docs/v130.png?v=143)
+![New in v1.3.0](docs/v130.png?v=144)
 
-![New in v1.4.0](docs/v140.png?v=143)
+![New in v1.4.0](docs/v140.png?v=144)
 
-![New in v1.4.1](docs/v141.png?v=143)
+![New in v1.4.1](docs/v141.png?v=144)
 
-![New in v1.4.2](docs/v142.png?v=143)
+![New in v1.4.2](docs/v142.png?v=144)
 
 > **Practice, not pretend.** StreamSim is for rehearsing, testing layouts, and
 > entertainment. The overlay carries an "AI SIMULATED CHAT" label — keep it
@@ -40,7 +40,7 @@ browser opens to http://localhost:8787 and chat is already filing in.
 
 Docker works too: `docker compose up` (ports bound to localhost only).
 
-![Set up in 3 minutes](docs/setup.png?v=143)
+![Set up in 3 minutes](docs/setup.png?v=144)
 
 ## Feed it your stream
 
@@ -59,7 +59,7 @@ built-in **Demo scene** to test chat with zero setup.
 
 ## What the crowd does
 
-![Chat that actually watches](docs/memory.png?v=143)
+![Chat that actually watches](docs/memory.png?v=144)
 
 - **Watches for real** — motion, scene changes, dark/bright moments, scene
   color, volume, how long you've been quiet or talking, and **local OCR that
@@ -85,11 +85,11 @@ built-in **Demo scene** to test chat with zero setup.
 - **Scales** — viewer slider from 0 to ~200,000; chat speed and alerts scale
   with it. Chaos slider from wholesome to feral.
 
-![A crowd, not a chat generator](docs/crowd.png?v=143)
+![A crowd, not a chat generator](docs/crowd.png?v=144)
 
 ## Practice tools
 
-![Practice like it is real](docs/tools.png?v=143)
+![Practice like it is real](docs/tools.png?v=144)
 
 - **Starting-soon countdown** with the impatient waiting room and live surge.
 - **Troll drill** — a troll acts up so you can practice the ban hammer.
@@ -109,7 +109,7 @@ built-in **Demo scene** to test chat with zero setup.
   **export & import**, and a downloadable **OBS scene collection** with the
   overlay pre-wired.
 
-![Modes, games and real chat](docs/modes.png?v=143)
+![Modes, games and real chat](docs/modes.png?v=144)
 
 ## Game packs, plugins & languages
 
@@ -135,7 +135,7 @@ Twitch, YouTube, Kick, and Midnight themes re-skin the whole page, chat, and
 overlay. Set your stream title above your name, upload a profile picture, and
 tell chat who you are and what your dream is — they'll root for you by name.
 
-![StreamSim themes](docs/themes.png?v=143)
+![StreamSim themes](docs/themes.png?v=144)
 
 ## OBS overlay & dock
 
@@ -149,7 +149,7 @@ Transparent background, simulated chat, alerts, pinned messages, viewer
 count, and the simulated-chat label. There's also a compact control dock for
 OBS: `http://localhost:8787/dock.html` (View → Docks → Custom Browser Dock).
 
-![StreamSim overlay (illustration)](docs/overlay.png?v=143)
+![StreamSim overlay (illustration)](docs/overlay.png?v=144)
 
 ## Real chat, synced in
 
