@@ -21,6 +21,8 @@ cloud, nothing posted anywhere.
 
 ![New in v1.4.0](docs/v140.png?v=140)
 
+![New in v1.4.1](docs/v141.png?v=141)
+
 > **Practice, not pretend.** StreamSim is for rehearsing, testing layouts, and
 > entertainment. The overlay carries an "AI SIMULATED CHAT" label — keep it
 > visible on public streams. It never creates accounts, never posts to
