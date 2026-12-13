@@ -1,0 +1,22 @@
+{
+  "name": "streamsim-desktop",
+  "version": "1.4.0",
+  "description": "StreamSim desktop app wrapper",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --mac --linux"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.darkmonkey98.streamsim",
+    "productName": "StreamSim",
+    "files": ["main.js", "icon.png", "../server.js", "../public/**", "../README.md", "../LICENSE"],
+    "win": { "target": "nsis" },
+    "mac": { "target": "dmg" },
+    "linux": { "target": "AppImage" }
+  }
+}
