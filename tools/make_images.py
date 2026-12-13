@@ -114,8 +114,8 @@ def overlay():
           ('quietlurker99',MU,'been here an hour, no regrets')]
     yy=400
     for user,uc,msg in msgs:
-        full=user+': '+msg; f=font(21,False)
-        w=d.textlength(full,font=f)+34
+        f=font(21,False)
+        w=d.textlength(user+': ',font=font(21))+d.textlength(msg,font=f)+48
         d.rounded_rectangle([24,yy,24+w,yy+40],9,fill=(0,0,0))
         d.text((40,yy+8),user+':',font=font(21),fill=uc)
         d.text((40+d.textlength(user+': ',font=font(21)),yy+8),msg,font=f,fill=WH)
@@ -146,8 +146,37 @@ def how():
         yy+=48; d.text((64,yy),line,font=font(24,False),fill=MU)
     save(im,'how-it-works.png')
 
+def demo():
+    msgs=[('mike1998',CY,'wait it says BOSS FIGHT - PHASE 2 on screen rn'),
+          ('sarah_coffee',PK,'the orange glow in this arena is immaculate'),
+          ('xcoffeechrisXx',GR,'still thinking about that huge play a minute ago'),
+          ('erinpearl933',OR,'when you said "finish the Civic this year" I felt that'),
+          ('quiet_reef',(160,110,255),'boss arc is officially canon chat'),
+          ('tyler99',CY,'CLIP IT'),
+          ('Paige_pixel',PK,'first time here, found this randomly and I am staying')]
+    frames=[]
+    for n in range(1,len(msgs)+1):
+        im=Image.new('RGB',(900,620),(24,18,44)); d=ImageDraw.Draw(im)
+        d.rounded_rectangle([24,24,876,596],18,fill=(14,14,20),outline=(62,52,96),width=2)
+        d.text((52,48),'Stream Chat',font=font(30),fill=WH)
+        label='AI SIMULATED'; f=font(18); w=d.textlength(label,font=f)+36
+        d.rounded_rectangle([876-28-w,44,876-28,88],10,fill=PUR)
+        d.text((876-28-w+18,55),label,font=f,fill=WH)
+        yy=118
+        for user,uc,msg in msgs[:n]:
+            d.text((52,yy),user+':',font=font(22),fill=uc)
+            uw=d.textlength(user+': ',font=font(22))
+            lines=wrap_px(d,msg,font(22,False),876-52-28-uw)
+            d.text((52+uw,yy),lines[0],font=font(22,False),fill=WH); yy+=32
+            for line in lines[1:]:
+                d.text((76,yy),line,font=font(22,False),fill=WH); yy+=32
+            yy+=14
+        frames.append(im)
+    frames[0].save(os.path.join(D,'demo.gif'),save_all=True,append_images=frames[1:],duration=900,loop=0)
+    print('demo.gif')
+
 if __name__ == '__main__':
-    banner(); themes(); overlay(); how()
+    banner(); themes(); overlay(); how(); demo()
     grid('setup.png','Set up in 3 minutes','Windows, Mac, Linux, or Docker.',[
         ('1 · Download','Grab the zip from Releases, unzip anywhere, run start.bat (Windows) or start.sh (Mac/Linux). Node + ffmpeg install themselves privately.',PUR),
         ('2 · Point OBS at it','OBS Settings, Stream, Custom: server rtmp://localhost:1935/live, key stream. Or use Virtual Camera, screen share, or the built-in demo scene.',CY),
