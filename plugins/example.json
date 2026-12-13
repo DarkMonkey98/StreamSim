@@ -1,0 +1,12 @@
+{
+  "name": "Cozy Cabin Pack",
+  "version": "1.0",
+  "lines": [
+    "fireplace crackling, chat cozy, life good",
+    "hot cocoa check chat",
+    "this stream feels like a cabin in the snow",
+    "blanket acquired, stream acquired, peace acquired"
+  ],
+  "emotes": ["cozyW", "cabinPog"],
+  "theme": { "accent": "#ff9f43" }
+}
