@@ -158,3 +158,6 @@ a { color: var(--mention); }
   .ctlCard.wide { grid-column: span 1; }
   .stageWrap { max-height: none; }
 }
+.recapCard{border:1px solid var(--border,#333);border-radius:12px;padding:14px;margin-top:10px;background:linear-gradient(135deg,rgba(145,71,255,.14),rgba(62,166,255,.10))}
+.recapCard h4{margin:0 0 8px}
+.recapCard p{margin:4px 0;font-size:13px}

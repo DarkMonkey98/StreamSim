@@ -9,7 +9,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">StreamSim <span class="ver">v1.1.0</span></div>
+  <div class="brand">StreamSim <span class="ver">v1.2.0</span></div>
   <div class="headSpacer"></div>
   <div class="headStats">
     <span id="liveBadge" class="badge off">OFFLINE</span>
@@ -113,6 +113,7 @@
         <label>Chaos level <b id="chaosLabel">wholesome</b></label>
         <input type="range" id="chaos" min="0" max="100" value="15">
         <label class="check"><input type="checkbox" id="emoteChips" checked> Emotes as chips</label>
+        <label class="check"><input type="checkbox" id="ocrEnabled" checked> 🔤 Read on-screen text so chat references it (local OCR)</label>
         <label class="check"><input type="checkbox" id="ttsEnabled"> 🔊 Read chat aloud (TTS)</label>
         <label class="check"><input type="checkbox" id="soundAlerts" checked> 🔔 Sound alerts (follow/sub/raid)</label>
       </div>
@@ -211,6 +212,43 @@
         <p class="hint">Chat hears your actual words (Chrome speech recognition) and reacts to them. Works with any source.</p>
         <button id="micBtn">🎙 Start listening to me</button>
         <p class="hint" id="micStatus"></p>
+      </div>
+
+
+      <div class="ctlCard">
+        <h3>🎬 Stream tools</h3>
+        <div class="row wrap">
+          <button id="startingSoonBtn">⏳ Starting-soon countdown</button>
+          <button id="endStreamBtn">🏁 End stream + recap</button>
+        </div>
+        <div class="row wrap">
+          <button id="slowModeBtn">🐢 Slow mode: off</button>
+          <button id="subOnlyBtn">⭐ Sub-only: off</button>
+        </div>
+        <label class="check"><input type="checkbox" id="trollDrill"> 🧌 Troll drill (practice modding)</label>
+        <label class="check"><input type="checkbox" id="coachEnabled" checked> 🎧 Dead-air coach (private nudges)</label>
+        <p class="hint" id="coachNote"></p>
+        <div id="trollActions" class="row wrap" hidden>
+          <button id="trollBan" class="primary">🔨 Ban troll</button>
+          <button id="trollIgnore">Ignore</button>
+        </div>
+        <label>❓ Question queue (chat is waiting on these)</label>
+        <ul id="questionQueue" class="memoryList"><li>No open questions yet.</li></ul>
+        <div id="recapBox" hidden></div>
+      </div>
+
+      <div class="ctlCard">
+        <h3>💾 Your data &amp; updates</h3>
+        <p class="hint" id="updateStatus">Checking for updates…</p>
+        <div class="row wrap">
+          <button id="exportSettings">⬇ Export settings + crowd</button>
+          <button id="importSettingsBtn">⬆ Import…</button>
+          <input type="file" id="importSettingsFile" accept="application/json" hidden>
+        </div>
+        <div class="row wrap">
+          <button id="obsSceneExport">🧩 Download OBS scene collection</button>
+        </div>
+        <p class="hint">OBS: Scene Collection → Import → pick the file. Overlay + dock come pre-wired. Settings export includes your crowd, regulars, profile, and channel lore.</p>
       </div>
 
       <div class="ctlCard wide">

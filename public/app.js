@@ -1,4 +1,4 @@
-// StreamSim v1.1.0 — simulated audience that watches your stream and chats.
+// StreamSim v1.2.0 — simulated audience that watches your stream and chats.
 'use strict';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -22,7 +22,7 @@ const S = {
   profile: { name: 'Matt', doing: '', about: '', dream: '' },
   title: '', theme: 'twitch',
   stats: { follows: 0, subs: 0, bits: 0, msgs: 0 },
-  scene: { motion: 0, brightness: 120, sat: 0, hue: '', activity: 'calm', aiDesc: '', aiMood: '', lastEventAt: 0 },
+  scene: { motion: 0, brightness: 120, sat: 0, hue: '', colorName: '', activity: 'calm', aiDesc: '', aiMood: '', lastEventAt: 0, screenText: '', screenWords: [], screenAt: 0 },
   transcript: [], lastHeardAt: 0, lastTalkAt: 0, silenceWarned: false,
   chant: null, recent: [], msgTimes: [], viewerHistory: [],
   familyFriendly: true, chatSpeed: 45,
@@ -123,25 +123,38 @@ const usedNames = new Set();
    mashups, birth years, underscores, fandom words, the odd typo) without
    copying any real person's name. */
 const FIRST_NAMES = ['mike','sarah','jake','emma','chris','alex','sam','jordan','taylor','casey','riley','jamie','morgan','drew','kyle','ashley','brian','nicole','kevin','lauren','ryan','megan','justin','amber','tyler','rachel','brandon','kayla','austin','hannah','derek','erin','marcus','julia','nathan','olivia','caleb','mia','ethan','zoe','luke','ava','noah','ella','owen','ruby','leo','nora','adam','lily','ben','grace','tom','anna','joe','kate','dan','amy','rob','kim','tim','sue','max','ivy','cole','jade','reed','paige','seth','tara','wade','faye','hugo','lena','omar','priya','kenji','yuki','mateo','sofia','ivan','anya','lars','freya','diego','carmen'];
-const HANDLE_WORDS = ['boost','drift','clutch','pixel','loot','respawn','vtec','civic','turbo','apex','nova','echo','static','velvet','midnight','coffee','waffle','pickle','noodle','goblin','wizard','knight','ghost','shadow','storm','ember','frost','solar','lunar','cosmic','rusty','dusty','sleepy','quiet','feral','mellow','brave','lucky','tiny','giant','rapid','sneaky','grumpy','happy','salty','spicy','crispy','soggy','wobbly','chunky','skinny','funky','groovy','retro','vapor','neon','glitch','cipher','orbit','comet','meteor','tundra','harbor','meadow','willow','maple','cedar','birch','stone','river','ocean','desert','canyon','summit','valley','ridge','cliff','cave','forge','anvil','hammer','wrench','gear','piston','axle','rotor','diesel','octane','nitro','apex','drift','slip','grip','apex','quest','raid','dungeon','loot','craft','mine','build','farm','hunt','fish','camp','trail','peak','wave','tide','reef','dune','mesa','grove','fern','moss','pine','oak','elm','ash','birch'];
+const HANDLE_WORDS = ['boost','drift','clutch','pixel','loot','respawn','vtec','civic','turbo','apex','nova','echo','static','velvet','midnight','coffee','waffle','pickle','noodle','goblin','wizard','knight','ghost','shadow','storm','ember','frost','solar','lunar','cosmic','rusty','dusty','sleepy','quiet','feral','mellow','brave','lucky','tiny','giant','rapid','sneaky','grumpy','happy','salty','spicy','crispy','soggy','wobbly','chunky','skinny','funky','groovy','retro','vapor','neon','glitch','cipher','orbit','comet','meteor','tundra','harbor','meadow','willow','maple','cedar','birch','stone','river','ocean','desert','canyon','summit','valley','ridge','cliff','cave','forge','anvil','hammer','wrench','gear','piston','axle','rotor','diesel','octane','nitro','slip','grip','quest','raid','dungeon','craft','mine','build','farm','hunt','fish','camp','trail','peak','wave','tide','reef','dune','mesa','grove','fern','moss','pine','oak','elm','ash'];
 const HANDLE_SUFFIX = ['tv','plays','live','gg','irl','zone','club','fan','gaming','streams','vibes','arc','era','core','max','pro','god','king','queen','dad','mom','uncle','bro','guy','girl','dude','man','kid','cat','dog','fox','owl','wolf','bear','frog','duck','goat','pig','cow','bee','ant','elk','yak','emu','koi','jay','rex','max','sam','tom','ben','joe','kim','amy','sue','tim','rob','dan','kat','liz','meg','jen','ash','sky','ray','jay','kay','fay','may','joy','hope','faith','grace','rose','lily','iris','ruby','pearl','opal','jade','onyx','flint','slate','basalt'];
+const HANDLE_NUMBERS = [2,3,4,5,6,7,8,9,10,11,12,13,17,21,22,23,24,27,33,42,44,55,69,77,88,99,100,101,123,200,300,360,420,500,666,777,888,999,1000,2000,2010,2020,2024];
+const PLACES = ['ohio','texas','denver','austin','miami','chicago','seattle','portland','atlanta','phoenix','dallas','boston','vegas','reno','tulsa','omaha','fargo','boise','tampa','orlando','nashville','memphis','louisville','cincy','indy','detroit','milwaukee','minneapolis','nyc','atx','pdx','tucson','fresno','tulsa','wichita','toledo','akron','dayton','lexington','knoxville','chattanooga','savannah','charleston','richmond','norfolk','roanoke','asheville','greenville','columbia','augusta','macon','columbus','montgomery','birmingham','huntsville','jackson','little rock'.replace(' ','')];
 function realisticName() {
   const style = Math.random();
-  const w = () => pick(HANDLE_WORDS), f = () => pick(FIRST_NAMES), s = () => pick(HANDLE_SUFFIX);
+  const w = () => pick(HANDLE_WORDS), f = () => pick(FIRST_NAMES), suf = () => pick(HANDLE_SUFFIX);
+  const num = () => chance(0.55) ? pick(HANDLE_NUMBERS) : randi(2, 999);
   let name;
-  if (style < 0.20) name = f() + randi(1978, 2009);                       // mike1998
-  else if (style < 0.34) name = w() + w() + (chance(0.45) ? randi(2, 99) : ''); // sleepyfrog, boostdrift42
-  else if (style < 0.46) name = f() + '_' + w();                          // sarah_coffee
-  else if (style < 0.54) name = pick(['just','its','im','the','not','real','officially','probably','maybe','definitely']) + f() + (chance(0.4) ? randi(2, 99) : '');
-  else if (style < 0.62) name = w() + '_' + s() + (chance(0.35) ? randi(2, 999) : '');
-  else if (style < 0.70) name = f() + s() + (chance(0.5) ? randi(2, 99) : ''); // jaketv, emmagaming
-  else if (style < 0.76) name = pick(['xX','x']) + w() + f() + pick(['Xx','x','']); // old-school
-  else if (style < 0.82) name = f()[0] + f() + randi(2, 99);              // mmike42 style initials
-  else if (style < 0.88) name = w() + pick(['_ttv','ttv','_tv','tv','_live','live']);
-  else if (style < 0.94) name = pick(['cofee','teh','recieve','seperate','definately','occured','wierd','freind','libary','goverment']) + w(); // typo names
+  if (style < 0.17) name = f() + randi(1978, 2009);                        // mike1998
+  else if (style < 0.27) name = f() + num();                               // sarah42, jake420
+  else if (style < 0.39) name = (() => { let a=w(), b=w(); while (b===a) b=w(); return a + b; })() + (chance(0.55) ? num() : '');    // sleepyfrog, boostdrift42
+  else if (style < 0.48) name = f() + '_' + w() + (chance(0.3) ? num() : '');                           // sarah_coffee
+  else if (style < 0.54) name = (() => { let a=w(), b=w(); while (b===a) b=w(); return a + '_' + b; })() + (chance(0.4) ? num() : '');
+  else if (style < 0.60) name = pick(['just','its','im','the','not','real','probably','maybe','definitely','officially']) + f() + (chance(0.5) ? num() : '');
+  else if (style < 0.66) name = f() + pick(PLACES) + (chance(0.45) ? num() : ''); // mikeohio
+  else if (style < 0.72) name = w() + '_' + suf() + (chance(0.45) ? num() : '');
+  else if (style < 0.78) name = f() + suf() + (chance(0.55) ? num() : ''); // jaketv, emmagaming
+  else if (style < 0.82) name = f() + f() + (chance(0.55) ? num() : '');    // mikesarah (couple/shared acct)
+  else if (style < 0.86) name = pick(['xX','x']) + w() + f() + pick(['Xx','x','']); // old-school
+  else if (style < 0.90) name = f()[0] + f() + num();                      // mmike42 initials
+  else if (style < 0.93) name = w() + pick(['_ttv','ttv','_tv','tv','_live','live']);
+  else if (style < 0.96) name = pick(['cofee','teh','recieve','seperate','definately','occured','wierd','freind','libary','goverment','existance','enviroment','tommorrow','wich','thier','alot','noone','happend','becuase']) + w(); // typo names
+  else if (style < 0.98) name = (() => { const base = w(); const i = base.search(/[aeo]/); return i < 0 ? base : base.slice(0,i) + ({a:'4',e:'3',o:'0'})[base[i]] + base.slice(i+1); })() + (chance(0.5) ? num() : ''); // leet-lite, rare
   else name = w() + randi(100, 9999);
   name = name.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24);
   if (name.length < 4) name += randi(10, 99);
+  // Real chat capitalization: mostly lowercase, some Capitalized, rare ALL CAPS / CamelCase
+  const cap = Math.random();
+  if (!name.startsWith('xX') && cap < 0.07) name = name[0].toUpperCase() + name.slice(1);
+  else if (cap < 0.085) name = name.toUpperCase();
+  else if (cap < 0.11) name = name.replace(/_([a-z])/g, (m, c) => c.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
   return name;
 }
 function makeBot(preset) {
@@ -420,12 +433,90 @@ function contextLine(bot) {
   ]));
   return pick(options)();
 }
+
+/* Lines anchored to something specific happening right now: words on
+   screen, what you just said, the scene color/activity, your title. */
+const STOPWORDS = new Set('the and for with that this from have just like what when then than them they your yours about there their would could should really very much more some into over under again once here where which while being been were will wont cant dont didnt doesnt isnt arent wasnt havent hasnt hadnt lets thats whats heres gonna wanna gotta kinda sorta yeah okay right well also even still back down out off per via etc one two get got getting make made take took see saw look looking know think thing things stuff way lot bit'.split(' '));
+function contentWords(text) {
+  return [...new Set(String(text).toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/)
+    .filter((w) => w.length >= 4 && !STOPWORDS.has(w)))];
+}
+function freshAnchors() {
+  const a = [];
+  if (S.scene.screenWords.length && Date.now() - S.scene.screenAt < 90000) a.push('screen');
+  const said = memoryOf('said');
+  if (said.length && Date.now() - said[said.length - 1].at < 180000) a.push('said');
+  if (S.scene.aiDesc) a.push('aidesc');
+  if (S.scene.colorName && S.scene.sat > 26) a.push('color');
+  if (P().doing) a.push('doing');
+  if (S.title) a.push('title');
+  return a;
+}
+function anchoredLine(bot) {
+  const anchors = freshAnchors();
+  if (!anchors.length) return null;
+  const kind = pick(anchors);
+  if (kind === 'screen') {
+    const phrase = S.scene.screenText;
+    const word = pick(S.scene.screenWords);
+    return pick([
+      `wait it literally says "${phrase}" on screen rn`,
+      `"${phrase}" — chat are we reading this`,
+      `the ${word} part is where it gets interesting`,
+      `okay but what does the ${word} mean though`,
+      `${nm()} explain the ${word} thing pls`,
+      `I've been staring at "${phrase}" for a minute now`,
+      `that ${word} is doing a lot of work on screen rn`,
+    ]);
+  }
+  if (kind === 'said') {
+    const said = memoryOf('said');
+    const last = said[said.length - 1];
+    const words = contentWords(last.text);
+    const word = words.length ? pick(words) : null;
+    return word ? pick([
+      `wait go back to the ${word} thing`,
+      `the ${word} part — say more about that`,
+      `${word}?? chat we need details`,
+      `okay but the ${word} though. expand.`,
+      `I've been thinking about the ${word} since you said it`,
+      `chat, ${word}. discuss.`,
+    ]) : pick(['say more about that','wait expand on that','chat he\'s onto something']);
+  }
+  if (kind === 'aidesc') return pick([
+    `the ${S.scene.aiDesc} rn is actually perfect`,
+    `not the ${S.scene.aiDesc} again 💀`,
+    `okay the ${S.scene.aiDesc} is the whole stream at this point`,
+    `${S.scene.aiDesc} arc continues`,
+  ]);
+  if (kind === 'color') return pick([
+    `that ${S.scene.colorName} glow on screen rn is immaculate`,
+    `the whole screen is ${S.scene.colorName} and I love it`,
+    `${S.scene.colorName} era of the stream`,
+    `why does the ${S.scene.colorName} lighting look so good`,
+  ]);
+  if (kind === 'doing') return pick([
+    `the ${P().doing} is going well today chat`,
+    `watching ${nm()} ${P().doing} never gets old`,
+    `${P().doing} update when`,
+    `how long have you been ${P().doing} now ${nm()}?`,
+  ]);
+  return pick([
+    `"${S.title}" is a perfect title for this stream btw`,
+    `the title brought me in, staying for ${nm()}`,
+    `chat the title is not lying today`,
+  ]);
+}
 function generateLine(bot) {
   if (S.chant && Date.now() < S.chant.until && chance(0.75)) {
     return S.chant.text + (chance(0.5) ? ' ' + pick(EMOTES) : '') + (chance(0.3) ? ' ' + S.chant.text : '');
   }
-  // ~40% of lines call back to the last 5 minutes when there's something to call back to
-  if (S.memory.length >= 2 && chance(0.42)) return contextLine(bot);
+  // Anchor-first: most lines tie to the screen, your words, or the last
+  // 5 minutes. Generic filler only fills the gaps.
+  if (chance(0.07)) { const ll = loreLine(); if (ll) return ll; }
+  const anchored = anchoredLine(bot);
+  if (anchored && chance(0.62)) return anchored;
+  if (S.memory.length >= 2 && chance(0.55)) return contextLine(bot);
   const m = S.mix;
   const total = m.react + m.about + m.dreams + m.banter || 1;
   let r = Math.random() * total;
@@ -475,7 +566,7 @@ setInterval(() => {
   if (S.paused) return;
   const speedFactor = 0.15 + (S.chatSpeed / 100) * 2.6;
   let rate = (0.06 + Math.pow(Math.log10(S.viewers + 1), 2) * 0.42) * speedFactor * (1 + S.hype * 0.9);
-  rate = clamp(rate, 0.03, 11);
+  rate = clamp(rate * flowMultiplier() * (S.slowMode ? 0.35 : 1), 0.02, 13);
   msgAccumulator += rate * dt;
   while (msgAccumulator >= 1) {
     msgAccumulator -= 1;
@@ -484,7 +575,7 @@ setInterval(() => {
       bot.greeted = true;
       botSay(bot, bot.visits > 1 && bot.msgs > 5
         ? pick(['back again, missed this stream', 'returning regular reporting in o/', 'day ' + bot.visits + ' of watching ' + nm() + ', still here', 'hello again chat, good to see familiar names'])
-        : pick(EVENT_LINES.greeting));
+        : chance(0.3) ? pick(['first time here, found this stream randomly and I\'m staying','new here! what did I miss','first stream, hi everyone','lurked for a week, finally chatting']) : pick(EVENT_LINES.greeting));
     }
     else botSay(bot, generateLine(bot));
   }
@@ -493,7 +584,9 @@ setInterval(() => {
 /* ---------------- viewers + follows/subs/bits ---------------- */
 setInterval(() => {
   const drift = (S.target - S.viewers) * 0.06;
-  const noise = S.viewers * rand(-0.012, 0.014) + rand(-1.5, 2);
+  const swell = Math.sin(Date.now() / 240000) * S.target * 0.03;
+  const noise = S.viewers * rand(-0.012, 0.014) + rand(-1.5, 2) + (swell - (S._lastSwell || 0));
+  S._lastSwell = swell;
   S.viewers = Math.max(0, S.viewers + drift + noise + S.hype * S.target * 0.004);
   $('#viewerCount').textContent = fmt(S.viewers);
   $('#channelViewers').textContent = fmt(S.viewers);
@@ -713,24 +806,35 @@ function fireSceneEvent(type, count) {
   eventCooldowns[type] = now;
   pushEvent(type, count);
 }
+function colorNameOf(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  if (mx - mn < 18) return mx > 190 ? 'white' : mx < 60 ? 'black' : 'gray';
+  let h;
+  if (mx === r) h = ((g - b) / (mx - mn)) % 6;
+  else if (mx === g) h = (b - r) / (mx - mn) + 2;
+  else h = (r - g) / (mx - mn) + 4;
+  h *= 60; if (h < 0) h += 360;
+  return h < 15 || h >= 345 ? 'red' : h < 45 ? 'orange' : h < 70 ? 'yellow' : h < 160 ? 'green' : h < 200 ? 'teal' : h < 255 ? 'blue' : h < 290 ? 'purple' : 'pink';
+}
 function analyzeFrame(source, w, h) {
   if (!w || !h) return;
   const ctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, 64, 36);
   const d = ctx.getImageData(0, 0, 64, 36).data;
-  let bright = 0, sat = 0, motion = 0;
+  let bright = 0, sat = 0, motion = 0, sumR = 0, sumG = 0, sumB = 0;
   const gray = new Float32Array(64 * 36);
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
     gray[p] = lum; bright += lum;
-    sat += Math.max(r, g, b) - Math.min(r, g, b);
+    sat += Math.max(r, g, b) - Math.min(r, g, b); sumR += r; sumG += g; sumB += b;
     if (prevGray) motion += Math.abs(lum - prevGray[p]);
   }
   const n = 64 * 36;
   bright /= n; sat /= n; motion = prevGray ? motion / n : 0;
   prevGray = gray;
   S.scene.brightness = bright; S.scene.sat = sat; S.scene.motion = motion;
+  S.scene.colorName = colorNameOf(sumR / n, sumG / n, sumB / n);
   const was = S.scene.activity;
   S.scene.activity = motion > 16 ? 'intense' : motion > 6 ? 'active' : 'calm';
   if (!S.live) return;
@@ -749,6 +853,67 @@ setInterval(() => {
     img.src = '/api/snapshot?t=' + Date.now();
   } else if (video.readyState >= 2 && video.videoWidth) analyzeFrame(video, video.videoWidth, video.videoHeight);
 }, 1500);
+
+
+/* ---------------- on-screen text (OCR) ----------------
+   Reads words actually on your stream (menus, scores, titles, signs)
+   locally in the browser so chat can reference them. Loads Tesseract.js
+   from CDN on first use; if offline/blocked it just stays off. */
+let ocrWorker = null, ocrLoading = false, ocrBusy = false;
+async function ensureOcr() {
+  if (ocrWorker || ocrLoading) return ocrWorker;
+  ocrLoading = true;
+  try {
+    if (!window.Tesseract) {
+      await new Promise((res, rej) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        sc.onload = res; sc.onerror = rej;
+        document.head.appendChild(sc);
+      });
+    }
+    ocrWorker = await window.Tesseract.createWorker('eng');
+  } catch { ocrWorker = null; }
+  ocrLoading = false;
+  return ocrWorker;
+}
+const ocrCanvas = document.createElement('canvas');
+async function ocrTick() {
+  const toggle = $('#ocrEnabled');
+  if (!toggle || !toggle.checked || !S.live || ocrBusy) return;
+  let source = null, w = 0, h = 0;
+  if (demoRunning) { source = $('#demoCanvas'); w = 960; h = 540; }
+  else if (video.readyState >= 2 && video.videoWidth) { source = video; w = video.videoWidth; h = video.videoHeight; }
+  else if (S.source === 'rtmp' && rtmpLive) {
+    const img = new Image();
+    await new Promise((res) => { img.onload = res; img.onerror = res; img.src = '/api/snapshot?t=' + Date.now(); });
+    if (img.width) { source = img; w = img.width; h = img.height; }
+  }
+  if (!source) return;
+  const worker = await ensureOcr();
+  if (!worker) return;
+  ocrBusy = true;
+  try {
+    ocrCanvas.width = 960; ocrCanvas.height = Math.round(960 * h / w);
+    ocrCanvas.getContext('2d').drawImage(source, 0, 0, ocrCanvas.width, ocrCanvas.height);
+    const { data } = await worker.recognize(ocrCanvas);
+    const lines = (data.text || '').split('\n').map((l) => l.trim())
+      .filter((l) => l.length >= 3 && /[a-zA-Z]{3,}/.test(l) && (l.match(/[a-zA-Z]/g) || []).length / l.length > 0.55);
+    if (lines.length) {
+      const phrase = lines.sort((a, b) => b.length - a.length)[0].replace(/\s+/g, ' ').slice(0, 48);
+      const words = contentWords(lines.join(' ')).filter((x) => x.length >= 4);
+      if (phrase && phrase !== S.scene.screenText) {
+        S.scene.screenText = phrase;
+        S.scene.screenWords = words.slice(0, 8);
+        S.scene.screenAt = Date.now();
+        noteTopics(phrase);
+        remember('saw', 'on-screen text: ' + phrase);
+      } else if (phrase) S.scene.screenAt = Date.now();
+    }
+  } catch {}
+  ocrBusy = false;
+}
+setInterval(ocrTick, 7000);
 
 /* audio loudness (screen-share audio) */
 let audioCtx = null, analyser = null;
@@ -794,6 +959,7 @@ $('#micBtn').addEventListener('click', () => {
   systemSay('🎙 Mic listener on — chat can hear ' + nm() + ' now');
 });
 function onStreamerSpeech(text) {
+  markQuestionsAnswered();
   S.transcript.push(text); if (S.transcript.length > 12) S.transcript.shift();
   remember(isQuestion(text) ? 'question' : 'said', text);
   noteTopics(text);
@@ -1483,6 +1649,359 @@ setInterval(async () => {
 }, 900);
 
 
+
+/* ---------------- v1.2.0: flow, lore, tools ----------------
+   Chat lulls/surges, channel lore, breathing viewers, starting-soon,
+   recap, slow/sub-only, troll drill, coach, question queue, updates. */
+const APP_VERSION = '1.2.0';
+S.flow = { mode: 'normal', until: 0 };
+S.peakViewers = 0; S.milestonesHit = new Set();
+S.slowMode = false; S.subOnly = false;
+S.questions = []; // {bot, text, at}
+S.lore = [];
+try { S.lore = JSON.parse(localStorage.getItem('streamsim-lore') || '[]'); } catch {}
+function saveLore() { try { localStorage.setItem('streamsim-lore', JSON.stringify(S.lore.slice(-12))); } catch {} }
+function coinLore(seed) {
+  const clean = String(seed || '').replace(/[^a-zA-Z0-9 ]/g, '').trim();
+  if (!clean || S.lore.some((l) => l.toLowerCase().includes(clean.toLowerCase()))) return null;
+  const phrase = pick([
+    `the ${clean} incident`, `${clean} arc`, `never forget ${clean}`,
+    `${clean} supremacy`, `certified ${clean} moment`, `${clean} lore`,
+  ]);
+  S.lore.push(phrase); saveLore();
+  return phrase;
+}
+function loreLine() {
+  if (!S.lore.length) return null;
+  const l = pick(S.lore);
+  return pick([
+    `${l} 😭`, `chat remember: ${l}`, `this is giving ${l} energy`,
+    `${l} walked so this moment could run`, `new viewers don't know about ${l} yet`,
+    `${l} mentioned, drink`, `the ${l} emote when`,
+  ]);
+}
+/* Lulls and surges: chat breathes instead of ticking like a metronome */
+function flowMultiplier() {
+  const now = Date.now();
+  if (now > S.flow.until) {
+    const r = Math.random();
+    S.flow.mode = r < 0.22 ? 'lull' : r < 0.42 ? 'surge' : 'normal';
+    S.flow.until = now + rand(25000, 75000);
+  }
+  return S.flow.mode === 'lull' ? 0.35 : S.flow.mode === 'surge' ? 1.9 : 1;
+}
+/* Bots have schedules: some are evening people, some night owls */
+function botAwakeWeight(bot) {
+  if (bot.awakeHour == null) bot.awakeHour = randi(0, 23);
+  const h = new Date().getHours();
+  const dist = Math.min(Math.abs(h - bot.awakeHour), 24 - Math.abs(h - bot.awakeHour));
+  return dist <= 3 ? 1.5 : dist <= 6 ? 1 : 0.35;
+}
+const _pickBotBase = pickBot;
+pickBot = function () {
+  if (chance(0.04)) return makeBot();
+  let pool = bots;
+  if (S.subOnly) { const subs = bots.filter((b) => b.badge); if (subs.length > 8) pool = subs; }
+  let total = 0;
+  for (const b of pool) total += b.activity * botAwakeWeight(b);
+  let r = Math.random() * total;
+  for (const b of pool) { r -= b.activity * botAwakeWeight(b); if (r <= 0) return b; }
+  return pick(pool);
+};
+/* Thread replies, typo corrections, rare mod deletions */
+const _botSayBase = botSay;
+botSay = function (bot, text) {
+  _botSayBase(bot, text);
+  if (S.paused) return;
+  if (chance(0.10)) { // someone replies to them, like real chat threads
+    const other = pickBot();
+    if (other !== bot) queueBurst([pick([
+      `@${bot.name} fr`, `@${bot.name} exactly`, `@${bot.name} wait that's so true`,
+      `@${bot.name} lol`, `@${bot.name} hard agree`, `@${bot.name} you get it`,
+      `@${bot.name} nah because same`, `@${bot.name} W take`,
+    ])], 9000);
+  }
+  if (chance(0.025)) { // typo + correction
+    const word = pick(['teh','recieve','definately','seperate','occured','wierd']);
+    const fixed = { teh: 'the', recieve: 'receive', definately: 'definitely', seperate: 'separate', occured: 'occurred', wierd: 'weird' }[word];
+    setTimeout(() => { if (!S.paused) _botSayBase(bot, '*' + fixed); }, rand(1500, 4000));
+    void word;
+  }
+  if (chance(0.006)) queueBurst(['<message deleted by a moderator>'], 3000);
+};
+/* Clip-it moments + lore coining on big events */
+const _pushEventBase = pushEvent;
+pushEvent = function (type, count) {
+  _pushEventBase(type, count);
+  if (['bigplay', 'win', 'funny'].includes(type)) {
+    if (chance(0.65)) {
+      queueBurst(['CLIP IT', 'someone clip that rn', 'CLIP CLIP CLIP', 'that\'s going in the compilation'], 4000);
+      showAlert('🎬 Clip created!', pick(['"insane moment"', '"chat lost it"', '"frame perfect"', '"the play"']) + ' — clipped by chat');
+    }
+    if (chance(0.4)) {
+      const seed = (S.scene.screenWords[0]) || contentWords(P().doing || '')[0] || topTopic()?.replace('the ', '') || type;
+      const lore = coinLore(seed);
+      if (lore) queueBurst([`chat we're calling that ${lore} now`, `${lore} is officially canon`], 8000);
+    }
+  }
+};
+/* Question queue: bots ask, you answer out loud or in chat */
+const BOT_QUESTIONS = [
+  () => `${nm()} what's the plan for the rest of the stream?`,
+  () => P().doing ? `${nm()} how long have you been ${P().doing}?` : `${nm()} what got you into streaming?`,
+  () => `${nm()} what's your setup like?`,
+  () => `chat what's everyone's dream setup?`,
+  () => P().dream ? `${nm()} how close are you to ${P().dream} honestly?` : `${nm()} what's the big dream for the channel?`,
+  () => `${nm()} any advice for someone starting out?`,
+  () => `what's everyone working toward this year chat?`,
+  () => `${nm()} favorite moment on stream so far?`,
+];
+function renderQuestionQueue() {
+  const el = $('#questionQueue');
+  if (!el) return;
+  el.innerHTML = S.questions.length
+    ? S.questions.slice(-5).map((q) => `<li><b>${esc(q.bot)}</b>: ${esc(q.text)}</li>`).join('')
+    : '<li>No open questions yet.</li>';
+}
+setInterval(() => {
+  if (!S.live || S.paused) return;
+  if (chance(0.35) && S.questions.length < 5) {
+    const bot = pickBot();
+    const q = pick(BOT_QUESTIONS)();
+    S.questions.push({ bot: bot.name, text: q, at: Date.now() });
+    _botSayBase(bot, q);
+    renderQuestionQueue();
+  }
+  // unanswered questions get repeated by someone else, like real chat
+  const stale = S.questions.find((q) => Date.now() - q.at > 120000);
+  if (stale && chance(0.5)) {
+    queueBurst([`^ ${stale.bot} asked: ${stale.text}`], 2000);
+    stale.at = Date.now();
+  }
+}, 45000);
+function markQuestionsAnswered() {
+  if (S.questions.length) { S.questions = []; renderQuestionQueue(); }
+}
+/* Viewer milestones */
+setInterval(() => {
+  S.peakViewers = Math.max(S.peakViewers, Math.round(S.viewers));
+  for (const m of [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]) {
+    if (S.viewers >= m && !S.milestonesHit.has(m)) {
+      S.milestonesHit.add(m);
+      queueBurst([`${fmt(m)} viewers lets gooo`, `chat we hit ${fmt(m)}!!`, `${fmt(m)} people watching ${nm()} rn, deserved`], 5000);
+      showAlert(`🎉 ${fmt(m)} viewers!`, 'Chat is celebrating');
+    }
+  }
+}, 4000);
+/* Slow / sub-only modes */
+function wireMode(btnId, key, label, complaints) {
+  const btn = $(btnId);
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    S[key] = !S[key];
+    btn.textContent = `${label}: ${S[key] ? 'on' : 'off'}`;
+    systemSay(`${label} ${S[key] ? 'enabled' : 'disabled'}.`);
+    queueBurst(S[key] ? complaints : ['freedom!!', 'chat is free again', 'W mod decision'], 5000);
+  });
+}
+wireMode('#slowModeBtn', 'slowMode', '🐢 Slow mode', ['slow mode?? my messages', 'chat is in slow motion now', 'worth it, quality over quantity', 'slow mode arc']);
+wireMode('#subOnlyBtn', 'subOnly', '⭐ Sub-only', ['sub only?? time to sub I guess', 'the peasants are locked out lol', 'sub gang rise up', 'mods said pay up chat']);
+/* Starting-soon countdown */
+let startingSoonTimer = null;
+const ssBtn = $('#startingSoonBtn');
+if (ssBtn) ssBtn.addEventListener('click', () => {
+  let secs = 60;
+  ssBtn.disabled = true;
+  systemSay('Starting soon… chat is filing in.');
+  queueBurst(['starting soon lets go', 'made it early W', 'countdown hype', 'snacks ready, drinks ready'], 6000);
+  startingSoonTimer = setInterval(() => {
+    secs -= 5;
+    ssBtn.textContent = `⏳ Starting in ${secs}s…`;
+    if (secs === 30) queueBurst(['30 seconds chat', 'almost time', 'he\'s never on time lol', 'waiting room vibes'], 4000);
+    if (secs <= 0) {
+      clearInterval(startingSoonTimer);
+      ssBtn.disabled = false;
+      ssBtn.textContent = '⏳ Starting-soon countdown';
+      S.hype = 2.2; S.flow = { mode: 'surge', until: Date.now() + 60000 };
+      systemSay('WE ARE LIVE!');
+      queueBurst(['LETS GOOOO', 'HE\'S LIVE', 'finally!!', 'best part of my day starts now', 'W stream incoming'], 5000);
+      showAlert('🔴 WE ARE LIVE!', S.title || 'Stream started');
+    }
+  }, 5000);
+});
+/* End stream + recap */
+function buildRecap() {
+  const top = [...bots].sort((a, b) => b.msgs - a.msgs).slice(0, 5);
+  const moments = memoryOf('event').map((m) => EVENT_LABELS[m.text] || m.text);
+  return {
+    title: S.title || 'Untitled stream',
+    minutes: Math.max(1, Math.round((Date.now() - (S.liveSince || S.startedAt)) / 60000)),
+    peak: S.peakViewers || Math.round(S.viewers),
+    follows: S.stats.follows, subs: S.stats.subs, bits: S.stats.bits, msgs: S.stats.msgs,
+    topChatters: top.map((b) => `${b.name} (${b.msgs})`),
+    moments: [...new Set(moments)].slice(-6),
+    lore: S.lore.slice(-4),
+    topic: topTopic(),
+  };
+}
+const endBtn = $('#endStreamBtn');
+if (endBtn) endBtn.addEventListener('click', () => {
+  const r = buildRecap();
+  const box = $('#recapBox');
+  box.hidden = false;
+  box.innerHTML = `<div class="recapCard"><h4>🏁 Stream recap — ${esc(r.title)}</h4>
+    <p>⏱ ${r.minutes} min · 👁 peak ${fmt(r.peak)} viewers · 💬 ${fmt(r.msgs)} messages</p>
+    <p>💜 ${r.follows} follows · ⭐ ${r.subs} subs · 💎 ${fmt(r.bits)} bits</p>
+    <p><b>Top chatters:</b> ${r.topChatters.map(esc).join(', ') || '—'}</p>
+    <p><b>Moments chat remembers:</b> ${r.moments.map(esc).join(' · ') || 'a chill one'}</p>
+    ${r.lore.length ? `<p><b>Channel lore:</b> ${r.lore.map(esc).join(' · ')}</p>` : ''}
+    <button id="recapDownload">⬇ Download recap card</button></div>`;
+  queueBurst(['great stream everyone', 'gg chat, see you next time', 'thanks for streaming ' + nm(), 'same time tomorrow?'], 6000);
+  const dl = $('#recapDownload');
+  if (dl) dl.addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 675;
+    const x = c.getContext('2d');
+    const grad = x.createLinearGradient(0, 0, 1200, 675);
+    grad.addColorStop(0, '#17122b'); grad.addColorStop(1, '#3b1d6e');
+    x.fillStyle = grad; x.fillRect(0, 0, 1200, 675);
+    x.fillStyle = '#fff'; x.font = 'bold 54px sans-serif';
+    x.fillText('Stream recap', 70, 110);
+    x.font = '34px sans-serif'; x.fillStyle = '#cdbcf5';
+    x.fillText(r.title.slice(0, 44), 70, 165);
+    x.fillStyle = '#fff'; x.font = '38px sans-serif';
+    const lines = [
+      `Peak viewers: ${fmt(r.peak)}    Messages: ${fmt(r.msgs)}`,
+      `New follows: ${r.follows}    Subs: ${r.subs}    Bits: ${fmt(r.bits)}`,
+      `Top chatter: ${r.topChatters[0] || '—'}`,
+      r.moments.length ? `Remembered: ${r.moments.join(' · ').slice(0, 52)}` : 'A chill one.',
+      r.lore.length ? `Lore: ${r.lore.join(' · ').slice(0, 52)}` : '',
+    ];
+    lines.forEach((l, i) => x.fillText(l, 70, 260 + i * 68));
+    x.font = '26px sans-serif'; x.fillStyle = '#9d8bd0';
+    x.fillText('Made with StreamSim — simulated audience, real practice', 70, 620);
+    const a = document.createElement('a');
+    a.download = 'streamsim-recap.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+  });
+});
+/* Troll drill + dead-air coach */
+let currentTroll = null;
+setInterval(() => {
+  const drill = $('#trollDrill');
+  if (!drill || !drill.checked || !S.live || currentTroll || !chance(0.4)) return;
+  currentTroll = makeBot();
+  _botSayBase(currentTroll, pick([
+    'this stream is boring lol', 'why does anyone watch this', 'skill issue tbh',
+    'chat is full of bots fr', 'mid streamer mid content', 'unfollowed. jk. maybe.',
+  ]));
+  queueBurst(['mods??', 'ignore the troll chat', 'someone get the hammer', 'we don\'t feed trolls here'], 5000);
+  const note = $('#coachNote');
+  if (note) note.textContent = `🧌 Troll drill: ${currentTroll.name} is acting up. Ban or ignore?`;
+  const actions = $('#trollActions'); if (actions) actions.hidden = false;
+}, 60000);
+function resolveTroll(banned) {
+  if (!currentTroll) return;
+  if (banned) {
+    systemSay(`${currentTroll.name} was banned by a moderator.`);
+    queueBurst(['BAN HAMMER', 'mods doing mod things W', 'and stay out', 'chat is safe again'], 4000);
+  } else {
+    queueBurst(['ignoring works too', 'troll starved, moving on'], 4000);
+  }
+  currentTroll = null;
+  const actions = $('#trollActions'); if (actions) actions.hidden = true;
+  const note = $('#coachNote'); if (note) note.textContent = '';
+}
+const tb = $('#trollBan'), ti = $('#trollIgnore');
+if (tb) tb.addEventListener('click', () => resolveTroll(true));
+if (ti) ti.addEventListener('click', () => resolveTroll(false));
+setInterval(() => {
+  const coach = $('#coachEnabled'), note = $('#coachNote');
+  if (!coach || !note || currentTroll) return;
+  if (!coach.checked || !S.live) { if (!currentTroll) note.textContent = ''; return; }
+  const quietFor = Date.now() - Math.max(S.lastTalkAt || 0, S.liveSince || S.startedAt);
+  if (quietFor > 75000) {
+    note.textContent = pick([
+      '🎧 Coach: 75s+ of dead air — narrate what you\'re doing, chat drifts when it\'s quiet.',
+      '🎧 Coach: ask chat a question. ' + (S.questions.length ? 'They\'re waiting on: "' + S.questions[0].text + '"' : 'Even "how\'s everyone\'s day" works.'),
+      '🎧 Coach: recap what just happened for anyone who just joined.',
+    ]);
+  } else if (note.textContent.startsWith('🎧')) note.textContent = '';
+}, 15000);
+/* Auto-update check against GitHub Releases */
+function versionNewer(latest, current) {
+  const a = String(latest).replace(/^v/, '').split('.').map(Number);
+  const b = String(current).replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); }
+  return false;
+}
+(async () => {
+  const el = $('#updateStatus');
+  if (!el) return;
+  try {
+    const res = await fetch('https://api.github.com/repos/DarkMonkey98/StreamSim/releases/latest');
+    if (!res.ok) throw new Error('no release');
+    const rel = await res.json();
+    if (versionNewer(rel.tag_name, APP_VERSION)) {
+      el.innerHTML = `⬆ <b>${esc(rel.tag_name)} is available</b> (you have v${APP_VERSION}). <a href="${esc(rel.html_url)}" target="_blank" rel="noopener">Download the update</a> — unzip over this folder and restart.`;
+    } else {
+      el.textContent = `✅ You're on the latest version (v${APP_VERSION}).`;
+    }
+  } catch {
+    el.textContent = `StreamSim v${APP_VERSION}. Update check unavailable (offline?).`;
+  }
+})();
+/* Settings export / import */
+const expBtn = $('#exportSettings');
+if (expBtn) expBtn.addEventListener('click', () => {
+  saveSettings(); saveRegulars(); saveLore();
+  const data = { app: 'StreamSim', version: APP_VERSION, exportedAt: new Date().toISOString(), store: {} };
+  for (const k of ['streamsim', 'streamsim-regulars', 'streamsim-custom', 'streamsim-lore', 'streamsim-avatar']) {
+    try { data.store[k] = localStorage.getItem(k); } catch {}
+  }
+  const a = document.createElement('a');
+  a.download = 'streamsim-settings.json';
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.click();
+});
+const impBtn = $('#importSettingsBtn'), impFile = $('#importSettingsFile');
+if (impBtn && impFile) {
+  impBtn.addEventListener('click', () => impFile.click());
+  impFile.addEventListener('change', async () => {
+    try {
+      const data = JSON.parse(await impFile.files[0].text());
+      if (data.app !== 'StreamSim' || !data.store) throw new Error('not a StreamSim export');
+      for (const [k, v] of Object.entries(data.store)) if (v != null) localStorage.setItem(k, v);
+      systemSay('Settings imported — reloading…');
+      setTimeout(() => location.reload(), 800);
+    } catch { systemSay('That file is not a StreamSim settings export.'); }
+  });
+}
+/* OBS scene collection export */
+const obsBtn = $('#obsSceneExport');
+if (obsBtn) obsBtn.addEventListener('click', () => {
+  const origin = location.origin;
+  const scene = {
+    name: 'StreamSim',
+    sources: [
+      { name: 'StreamSim Chat Overlay', id: 'browser_source', versioned_id: 'browser_source',
+        settings: { url: origin + '/overlay.html?theme=' + S.theme, width: 400, height: 720, shutdown: false, restart_when_active: false },
+        flags: 0, volume: 1, enabled: true },
+      { name: 'StreamSim Scene', id: 'scene', versioned_id: 'scene',
+        settings: { items: [{ name: 'StreamSim Chat Overlay', pos: { x: 1480, y: 180 }, scale: { x: 1, y: 1 }, bounds_type: 0, visible: true }] },
+        flags: 0, volume: 1, enabled: true },
+    ],
+    scene_order: [{ name: 'StreamSim Scene' }],
+    current_scene: 'StreamSim Scene',
+    current_program_scene: 'StreamSim Scene',
+  };
+  const a = document.createElement('a');
+  a.download = 'streamsim-obs-scene.json';
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(scene, null, 2)], { type: 'application/json' }));
+  a.click();
+  systemSay('OBS scene collection downloaded. In OBS: Scene Collection → Import. Dock URL: ' + origin + '/dock.html');
+});
+
 /* ---------------- boot ---------------- */
 /* memory panel: show what chat is working from */
 setInterval(() => {
@@ -1501,7 +2020,7 @@ try { applyAvatar(localStorage.getItem('streamsim-avatar')); } catch {}
 syncChannelRow();
 noteTopics(S.title + ' ' + (P().doing || ''));
 S.viewers = Math.round(S.target * 0.55);
-systemSay('StreamSim v1.1.0 — your simulated audience is filing in…');
+systemSay('StreamSim v1.2.0 — your simulated audience is filing in…');
 setTimeout(() => queueBurst([
   'first!!', 'hello hello', 'made it before it started, W', 'cozy stream incoming I can feel it',
   `hi ${nm()}!!`, 'chat is already elite today', 'I brought snacks', 'dream check: still chasing mine, how about everyone else',
