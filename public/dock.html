@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StreamSim dock</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #18181b; color: #efeff1; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 13px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid #2f2f35; font-weight: 800; }
+  #viewers { color: #ff8280; }
+  #chat { height: calc(100vh - 190px); overflow-y: auto; padding: 8px 10px; }
+  .msg { padding: 3px 5px; line-height: 1.4; word-wrap: break-word; }
+  .msg .name { font-weight: 800; }
+  .msg.system { color: #adadb8; font-style: italic; text-align: center; }
+  .msg.alertMsg { background: #241b3a; border-radius: 6px; }
+  .controls { padding: 9px 10px; border-top: 1px solid #2f2f35; display: flex; flex-direction: column; gap: 7px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { background: #2f2f35; border: 1px solid #3a3a42; color: #efeff1; padding: 7px 11px; border-radius: 7px; cursor: pointer; font-weight: 600; }
+  button:hover { background: #3a3a42; }
+  input { flex: 1; min-width: 90px; background: #1f1f23; border: 1px solid #2f2f35; color: #efeff1; padding: 8px 10px; border-radius: 7px; }
+</style>
+</head>
+<body>
+<header><span>StreamSim</span><span id="viewers">👁 0</span></header>
+<div id="chat"></div>
+<div class="controls">
+  <div class="row">
+    <button data-action="raid">🚨 Raid</button>
+    <button data-action="hype">🔥 Hype</button>
+    <button data-action="pause">⏸ Pause chat</button>
+  </div>
+  <div class="row">
+    <button data-moment="bigplay">🏆 Big play</button>
+    <button data-moment="fail">💀 Fail</button>
+    <button data-moment="funny">😂 Funny</button>
+    <button data-moment="win">🎉 Win</button>
+  </div>
+  <div class="row">
+    <input id="sayText" placeholder="Talk to chat…">
+    <button id="sayBtn">Chat</button>
+  </div>
+</div>
+<script>
+'use strict';
+const chatEl = document.getElementById('chat');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function control(obj) {
+  fetch('/api/overlay/event', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'control', ...obj }) }).catch(() => {});
+}
+document.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => control({ action: b.dataset.action })));
+document.querySelectorAll('[data-moment]').forEach((b) => b.addEventListener('click', () => control({ action: 'moment', moment: b.dataset.moment })));
+function say() {
+  const input = document.getElementById('sayText');
+  if (input.value.trim()) { control({ action: 'say', text: input.value.trim() }); input.value = ''; }
+}
+document.getElementById('sayBtn').addEventListener('click', say);
+document.getElementById('sayText').addEventListener('keydown', (e) => { if (e.key === 'Enter') say(); });
+
+let since = 0, first = true;
+async function poll() {
+  try {
+    const data = await (await fetch('/api/overlay?since=' + since)).json();
+    if (first) { since = data.seq; first = false; }
+    else for (const ev of data.events) {
+      since = Math.max(since, ev.id);
+      if (ev.type === 'msg') {
+        const div = document.createElement('div');
+        div.className = 'msg ' + (ev.kind || '');
+        div.innerHTML = ev.kind === 'system' ? esc(ev.text)
+          : `${ev.badge ? esc(ev.badge) + ' ' : ''}<span class="name" style="color:${esc(ev.color || '#fff')}">${esc(ev.name)}</span>: ${esc(ev.text)}`;
+        chatEl.appendChild(div);
+        while (chatEl.children.length > 120) chatEl.removeChild(chatEl.firstChild);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      } else if (ev.type === 'viewers') {
+        document.getElementById('viewers').textContent = '👁 ' + Number(ev.n).toLocaleString();
+      } else if (ev.type === 'clear') chatEl.innerHTML = '';
+    }
+  } catch {}
+  setTimeout(poll, 800);
+}
+poll();
+</script>
+</body>
+</html>

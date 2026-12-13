@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StreamSim overlay</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; overflow: hidden;
+    font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px; }
+  #topBar { position: fixed; top: 10px; left: 10px; right: 10px; display: flex;
+    justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  #viewers { background: rgba(0,0,0,.55); color: #ff8280; font-weight: 800;
+    padding: 5px 12px; border-radius: 8px; font-size: 17px; text-shadow: 0 1px 3px #000; }
+  #label { background: rgba(0,0,0,.45); color: rgba(255,255,255,.75); font-size: 11px;
+    font-weight: 700; letter-spacing: .4px; padding: 4px 9px; border-radius: 6px; }
+  #alert { position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,12,40,.92); border: 2px solid #9147ff; border-radius: 12px;
+    color: #fff; padding: 12px 24px; text-align: center; font-size: 20px; font-weight: 800;
+    box-shadow: 0 8px 40px rgba(145,71,255,.5); max-width: 92%; }
+  #alert .sub { font-size: 14px; color: #c9c9d4; font-weight: 500; margin-top: 2px; }
+  #pinned { background: rgba(36,27,58,.88); border-left: 4px solid #9147ff; color: #fff;
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 15px;
+    text-shadow: 0 1px 2px #000; }
+  #pinned .pinTag { color: #bf94ff; font-weight: 800; font-size: 11px; letter-spacing: .5px; }
+  #chat { display: flex; flex-direction: column; gap: 3px; }
+  .msg { color: #fff; font-size: 16px; line-height: 1.4; padding: 4px 9px; border-radius: 7px;
+    background: rgba(0,0,0,.42); text-shadow: 0 1px 3px rgba(0,0,0,.9);
+    word-wrap: break-word; animation: fadein .3s ease; width: fit-content; max-width: 100%; }
+  .msg .name { font-weight: 800; }
+  .msg.system { color: #d9d9e3; font-style: italic; }
+  .msg.alertMsg { background: rgba(36,27,58,.88); border: 1px solid #9147ff; }
+  .msg.streamer { background: rgba(42,26,74,.9); border-left: 3px solid #9147ff; }
+  .msg .mention { color: #bf94ff; font-weight: 700; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(5px); } }
+  /* themes */
+  body[data-theme="youtube"] #alert { border-color: #ff0000; box-shadow: 0 8px 40px rgba(255,0,0,.4); }
+  body[data-theme="youtube"] #pinned, body[data-theme="youtube"] .msg.alertMsg { background: rgba(42,18,18,.9); border-color: #ff0000; }
+  body[data-theme="youtube"] .msg .name { color: #aaaaaa !important; font-weight: 500; }
+  body[data-theme="youtube"] #viewers { color: #fff; }
+  body[data-theme="kick"] #alert { border-color: #53fc18; box-shadow: 0 8px 40px rgba(83,252,24,.35); }
+  body[data-theme="kick"] #pinned, body[data-theme="kick"] .msg.alertMsg { background: rgba(18,38,12,.9); border-color: #53fc18; }
+  body[data-theme="kick"] #viewers { color: #53fc18; }
+  body[data-theme="midnight"] #alert { border-color: #3ea6ff; box-shadow: 0 8px 40px rgba(62,166,255,.4); }
+  body[data-theme="midnight"] #pinned, body[data-theme="midnight"] .msg.alertMsg { background: rgba(18,38,63,.9); border-color: #3ea6ff; }
+  body[data-theme="midnight"] #viewers { color: #7cc4ff; }
+</style>
+</head>
+<body>
+<div id="topBar">
+  <div id="viewers" hidden>👁 0</div>
+  <div id="label">AI SIMULATED CHAT</div>
+</div>
+<div id="alert" hidden></div>
+<div id="wrap">
+  <div id="pinned" hidden></div>
+  <div id="chat"></div>
+</div>
+<script>
+'use strict';
+const params = new URLSearchParams(location.search);
+document.body.dataset.theme = params.get('theme') || 'twitch';
+const showViewers = params.get('viewers') !== '0';
+const maxMsgs = Math.min(30, Math.max(5, parseInt(params.get('max') || '14', 10) || 14));
+const chatEl = document.getElementById('chat');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function fmt(n) { return n >= 10000 ? (n/1000).toFixed(1).replace(/\.0$/,'') + 'K' : Number(n).toLocaleString(); }
+let alertTimer = null;
+function handle(ev) {
+  if (ev.type === 'msg') {
+    const div = document.createElement('div');
+    div.className = 'msg ' + (ev.kind || '');
+    if (ev.kind === 'system') div.textContent = ev.text;
+    else {
+      const safe = esc(ev.text).replace(/@([A-Za-z0-9_]+)/g, '<span class="mention">@$1</span>');
+      div.innerHTML = `${ev.badge ? esc(ev.badge) + ' ' : ''}<span class="name" style="color:${esc(ev.color || '#fff')}">${esc(ev.name)}</span><span>: ${safe}</span>`;
+    }
+    chatEl.appendChild(div);
+    while (chatEl.children.length > maxMsgs) chatEl.removeChild(chatEl.firstChild);
+  } else if (ev.type === 'alert') {
+    const box = document.getElementById('alert');
+    box.innerHTML = esc(ev.title) + (ev.sub ? `<div class="sub">${esc(ev.sub)}</div>` : '');
+    box.hidden = false;
+    clearTimeout(alertTimer);
+    alertTimer = setTimeout(() => { box.hidden = true; }, 4500);
+  } else if (ev.type === 'pin') {
+    const pin = document.getElementById('pinned');
+    pin.hidden = false;
+    pin.innerHTML = `<span class="pinTag">📌 PINNED BY ${esc(String(ev.name).toUpperCase())}</span><br>${esc(ev.text)}`;
+  } else if (ev.type === 'viewers' && showViewers) {
+    const v = document.getElementById('viewers');
+    v.hidden = false;
+    v.textContent = '👁 ' + fmt(ev.n);
+  } else if (ev.type === 'theme') {
+    document.body.dataset.theme = ev.theme || 'twitch';
+  } else if (ev.type === 'clear') {
+    chatEl.innerHTML = '';
+  }
+}
+let since = 0, first = true;
+async function poll() {
+  try {
+    const data = await (await fetch('/api/overlay?since=' + since)).json();
+    if (first) { since = data.seq; first = false; } // don't replay old chat on load
+    else {
+      for (const ev of data.events) { handle(ev); since = Math.max(since, ev.id); }
+    }
+  } catch {}
+  setTimeout(poll, 650);
+}
+poll();
+</script>
+</body>
+</html>
