@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamSim Channel</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#0e0e14;color:#efeff1}
+  .banner{height:180px;background:linear-gradient(120deg,#3b1d6e,#9147ff 55%,#3ea6ff)}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px 60px}
+  .head{display:flex;gap:18px;align-items:flex-end;margin-top:-44px}
+  .avatar{width:96px;height:96px;border-radius:50%;background:#9147ff;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;border:4px solid #0e0e14;overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  h1{margin:0;font-size:34px}
+  .meta{color:#adadb8}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:28px}
+  .card{background:#18181f;border:1px solid #2c2c38;border-radius:14px;padding:18px}
+  .card h3{margin:0 0 10px}
+  .big{font-size:32px;font-weight:800}
+  ul{margin:0;padding-left:18px;color:#d6d6e0}
+  li{margin:5px 0}
+  .vod{border-top:1px solid #2c2c38;padding:10px 0}
+  .vod:first-of-type{border-top:none}
+  .tag{display:inline-block;background:#2c2c38;border-radius:999px;padding:2px 10px;margin:2px;font-size:13px}
+  a{color:#bf94ff}
+  canvas{width:100%;height:90px}
+</style>
+</head>
+<body>
+<div class="banner"></div>
+<div class="wrap">
+  <div class="head">
+    <div class="avatar" id="avatar">M</div>
+    <div>
+      <h1 id="name">Streamer</h1>
+      <div class="meta" id="meta">Simulated channel · powered by StreamSim</div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>💜 Followers</h3><div class="big" id="followers">—</div><canvas id="followerGraph" width="420" height="90"></canvas><div class="meta">History from your StreamSim sessions</div></div>
+    <div class="card"><h3>⭐ Top regulars</h3><ul id="regulars"><li>Stream a while and your regulars will appear here.</li></ul></div>
+    <div class="card"><h3>🎨 Channel emote &amp; lore</h3><div class="big" id="emote">—</div><div id="lore"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>📼 Past streams (recaps)</h3>
+    <div id="vods"><p class="meta">End a stream with the recap button and it will be saved here like a VOD.</p></div>
+  </div>
+  <p class="meta" style="margin-top:22px"><a href="/">← Back to StreamSim</a> · This channel page is simulated and local to your browser.</p>
+</div>
+<script>
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let settings = {}, regulars = [], lore = [], history = { recaps: [], followers: [] };
+  try { settings = JSON.parse(localStorage.getItem('streamsim') || '{}'); } catch {}
+  try { regulars = JSON.parse(localStorage.getItem('streamsim-regulars') || '[]'); } catch {}
+  try { lore = JSON.parse(localStorage.getItem('streamsim-lore') || '[]'); } catch {}
+  try { history = JSON.parse(localStorage.getItem('streamsim-history') || '{"recaps":[],"followers":[]}'); } catch {}
+  const profile = settings.profile || {};
+  const name = profile.name || 'Streamer';
+  document.getElementById('name').textContent = name;
+  document.title = name + ' — StreamSim Channel';
+  const avatar = document.getElementById('avatar');
+  try {
+    const img = localStorage.getItem('streamsim-avatar');
+    if (img) avatar.innerHTML = '<img alt="" src="' + img + '">';
+    else avatar.textContent = name[0].toUpperCase();
+  } catch { avatar.textContent = name[0].toUpperCase(); }
+  const bits = [];
+  if (profile.doing) bits.push('Usually: ' + profile.doing);
+  if (profile.dream) bits.push('Dream: ' + profile.dream);
+  if (settings.title) bits.push('Last title: "' + settings.title + '"');
+  document.getElementById('meta').textContent = bits.join(' · ') || 'Simulated channel · powered by StreamSim';
+  const lastF = history.followers[history.followers.length - 1];
+  document.getElementById('followers').textContent = lastF ? lastF.n.toLocaleString() : '—';
+  const c = document.getElementById('followerGraph'), x = c.getContext('2d');
+  const pts = history.followers.map((f) => f.n);
+  if (pts.length > 1) {
+    const min = Math.min(...pts), max = Math.max(...pts), span = Math.max(1, max - min);
+    x.strokeStyle = '#9147ff'; x.lineWidth = 3; x.beginPath();
+    pts.forEach((n, i) => {
+      const px = 8 + (c.width - 16) * i / (pts.length - 1);
+      const py = c.height - 10 - (c.height - 20) * (n - min) / span;
+      i ? x.lineTo(px, py) : x.moveTo(px, py);
+    });
+    x.stroke();
+  }
+  if (regulars.length) {
+    document.getElementById('regulars').innerHTML = regulars.slice(0, 8).map((r) =>
+      '<li><b style="color:' + esc(r.color || '#bf94ff') + '">' + esc(r.name) + '</b> — ' +
+      (r.msgs || 0) + ' messages · visit #' + (r.visits || 1) +
+      (r.dream ? '<br><span class="meta">dream: ' + esc(r.dream) + '</span>' : '') + '</li>').join('');
+  }
+  document.getElementById('emote').textContent = localStorage.getItem('streamsim-emote') || 'not coined yet';
+  document.getElementById('lore').innerHTML = lore.length
+    ? lore.map((l) => '<span class="tag">' + esc(l) + '</span>').join('')
+    : '<span class="meta">Big moments become channel lore here.</span>';
+  if (history.recaps.length) {
+    document.getElementById('vods').innerHTML = history.recaps.slice().reverse().map((r) =>
+      '<div class="vod"><b>' + esc(r.title) + '</b> <span class="meta">' +
+      new Date(r.at).toLocaleDateString() + '</span><br><span class="meta">' +
+      r.minutes + ' min · peak ' + Number(r.peak).toLocaleString() + ' viewers · ' +
+      Number(r.msgs).toLocaleString() + ' messages · top chatter ' + esc((r.topChatters || [])[0] || '—') +
+      (r.moments && r.moments.length ? '<br>Remembered: ' + r.moments.map(esc).join(' · ') : '') +
+      '</span></div>').join('');
+  }
+</script>
+</body>
+</html>

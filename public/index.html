@@ -9,7 +9,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">StreamSim <span class="ver">v1.2.0</span></div>
+  <div class="brand">StreamSim <span class="ver">v1.3.0</span></div>
   <div class="headSpacer"></div>
   <div class="headStats">
     <span id="liveBadge" class="badge off">OFFLINE</span>
@@ -113,7 +113,9 @@
         <label>Chaos level <b id="chaosLabel">wholesome</b></label>
         <input type="range" id="chaos" min="0" max="100" value="15">
         <label class="check"><input type="checkbox" id="emoteChips" checked> Emotes as chips</label>
-        <label class="check"><input type="checkbox" id="ocrEnabled" checked> 🔤 Read on-screen text so chat references it (local OCR)</label>
+        <label class="check"><input type="checkbox" id="ocrEnabled" checked> 🔤 Read on-screen text so chat references it (bundled OCR, offline)</label>
+        <label class="check"><input type="checkbox" id="facecamEnabled" checked> 📷 Facecam reactions (chat notices your face)</label>
+        <label class="check"><input type="checkbox" id="perfMode"> ⚡ Performance mode (weak PCs / huge crowds)</label>
         <label class="check"><input type="checkbox" id="ttsEnabled"> 🔊 Read chat aloud (TTS)</label>
         <label class="check"><input type="checkbox" id="soundAlerts" checked> 🔔 Sound alerts (follow/sub/raid)</label>
       </div>
@@ -240,6 +242,12 @@
       <div class="ctlCard">
         <h3>💾 Your data &amp; updates</h3>
         <p class="hint" id="updateStatus">Checking for updates…</p>
+        <div class="row wrap">
+          <button id="oneClickUpdate" class="primary">⬆ One-click update</button>
+          <button id="fanArtBtn">🎨 Channel emote fan art</button>
+          <a href="channel.html" target="_blank" rel="noopener"><button type="button">📺 Open channel page</button></a>
+        </div>
+        <p class="hint" id="repoStats">Loading repo stats…</p>
         <div class="row wrap">
           <button id="exportSettings">⬇ Export settings + crowd</button>
           <button id="importSettingsBtn">⬆ Import…</button>

@@ -1,4 +1,4 @@
-// StreamSim v1.2.0 — simulated audience that watches your stream and chats.
+// StreamSim v1.3.0 — simulated audience that watches your stream and chats.
 'use strict';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -311,7 +311,7 @@ function addMsg({ name, color, badge = '', text, kind = '' }) {
   }
   const nearBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 140;
   chatEl.appendChild(div);
-  while (chatEl.children.length > 320) chatEl.removeChild(chatEl.firstChild);
+  while (chatEl.children.length > (S.perfMode ? 110 : 320)) chatEl.removeChild(chatEl.firstChild);
   if (nearBottom) chatEl.scrollTop = chatEl.scrollHeight;
   if (kind === 'alertMsg') remember('alert', `${name} ${text}`);
   S.stats.msgs++; S.msgTimes.push(Date.now());
@@ -514,6 +514,8 @@ function generateLine(bot) {
   // Anchor-first: most lines tie to the screen, your words, or the last
   // 5 minutes. Generic filler only fills the gaps.
   if (chance(0.07)) { const ll = loreLine(); if (ll) return ll; }
+  if (chance(0.05)) return emoteLine();
+  if (chance(0.04)) return daypartLine();
   const anchored = anchoredLine(bot);
   if (anchored && chance(0.62)) return anchored;
   if (S.memory.length >= 2 && chance(0.55)) return contextLine(bot);
@@ -867,12 +869,22 @@ async function ensureOcr() {
     if (!window.Tesseract) {
       await new Promise((res, rej) => {
         const sc = document.createElement('script');
-        sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-        sc.onload = res; sc.onerror = rej;
+        sc.src = 'vendor/tesseract.min.js'; // bundled — works offline
+        sc.onload = res;
+        sc.onerror = () => { sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; sc.onerror = rej; };
         document.head.appendChild(sc);
       });
     }
-    ocrWorker = await window.Tesseract.createWorker('eng');
+    try {
+      ocrWorker = await window.Tesseract.createWorker('eng', 1, {
+        workerPath: 'vendor/worker.min.js',
+        corePath: 'vendor/tesseract-core.wasm.js',
+        langPath: 'vendor',
+        gzip: true,
+      });
+    } catch {
+      ocrWorker = await window.Tesseract.createWorker('eng');
+    }
   } catch { ocrWorker = null; }
   ocrLoading = false;
   return ocrWorker;
@@ -932,6 +944,7 @@ setInterval(() => {
   analyser.getByteTimeDomainData(data);
   let sum = 0; for (const v of data) sum += Math.abs(v - 128);
   const level = sum / data.length / 128;
+  analyzeSound(level);
   if (level > 0.32) fireSceneEvent('loud', 6);
 }, 700);
 
@@ -1650,10 +1663,10 @@ setInterval(async () => {
 
 
 
-/* ---------------- v1.2.0: flow, lore, tools ----------------
+/* ---------------- v1.3.0: flow, lore, tools ----------------
    Chat lulls/surges, channel lore, breathing viewers, starting-soon,
    recap, slow/sub-only, troll drill, coach, question queue, updates. */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 S.flow = { mode: 'normal', until: 0 };
 S.peakViewers = 0; S.milestonesHit = new Set();
 S.slowMode = false; S.subOnly = false;
@@ -1847,6 +1860,7 @@ function buildRecap() {
 const endBtn = $('#endStreamBtn');
 if (endBtn) endBtn.addEventListener('click', () => {
   const r = buildRecap();
+  saveChannelHistory(r);
   const box = $('#recapBox');
   box.hidden = false;
   box.innerHTML = `<div class="recapCard"><h4>🏁 Stream recap — ${esc(r.title)}</h4>
@@ -2002,6 +2016,191 @@ if (obsBtn) obsBtn.addEventListener('click', () => {
   systemSay('OBS scene collection downloaded. In OBS: Scene Collection → Import. Dock URL: ' + origin + '/dock.html');
 });
 
+
+/* ---------------- v1.3.0: sound, facecam, channel, emotes ---------------- */
+S.perfMode = false;
+S.channelEmote = '';
+try { S.channelEmote = localStorage.getItem('streamsim-emote') || ''; } catch {}
+function coinEmote() {
+  if (S.channelEmote) return S.channelEmote;
+  const base = (nm() || 'stream').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'stream';
+  const word = pick(['W', 'Pog', 'Love', 'Hype', 'Cozy', 'Arc', 'Gang', 'Fam']);
+  S.channelEmote = base + word;
+  try { localStorage.setItem('streamsim-emote', S.channelEmote); } catch {}
+  return S.channelEmote;
+}
+function emoteLine() {
+  const e = coinEmote();
+  return pick([
+    `${e} ${e} ${e}`, `${e}`, `chat spam ${e} for luck`, `${e} supremacy`,
+    `new emote just dropped: ${e}`, `I would die for ${e}`, `${e} in chat rn`,
+  ]);
+}
+/* Time-of-day crowd */
+function daypart() {
+  const h = new Date().getHours();
+  return h < 5 ? 'late night' : h < 11 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'late night';
+}
+function daypartLine() {
+  const d = daypart();
+  if (d === 'morning') return pick(['morning stream, coffee in hand', 'good morning chat', 'breakfast and stream, perfect', 'morning crew checking in']);
+  if (d === 'afternoon') return pick(['afternoon break stream, needed this', 'lunch break gang', 'midday vibes are elite']);
+  if (d === 'evening') return pick(['evening stream is the best stream', 'dinner done, stream time', 'prime time chat lets go']);
+  return pick(['late night chat is the real chat', 'should be asleep, watching stream instead', 'night owls assemble', '2am brain says one more hour', 'goodnight to whoever is logging off, see you tomorrow']);
+}
+/* Sound-reactive crowd: patterns, not just loudness */
+const SOUND_LINES = {
+  burst: ['those shots!!', 'it\'s getting loud in there', 'chat the audio is intense rn', 'my ears are ringing in a good way', 'that sounded expensive'],
+  beat: ['this beat though', 'head nodding rn', 'the music is carrying', 'chat is grooving', 'volume up for this part'],
+  drop: ['THE DROP', 'that transition!!', 'from quiet to THAT', 'my heart skipped', 'chat felt that one'],
+  hush: ['why did it go quiet', 'the silence is loud', 'something is about to happen, I can feel it', 'quiet = danger in this stream'],
+};
+let soundHist = [], lastSoundEventAt = 0;
+function analyzeSound(level) {
+  const now = Date.now();
+  soundHist.push({ at: now, level });
+  soundHist = soundHist.filter((s) => now - s.at < 6000);
+  if (!S.live || now - lastSoundEventAt < 20000 || soundHist.length < 8) return null;
+  const levels = soundHist.map((s) => s.level);
+  const avg = levels.reduce((a, b) => a + b, 0) / levels.length;
+  const spikes = levels.filter((l) => l > avg * 2.2 && l > 0.12).length;
+  const recent = levels.slice(-3), before = levels.slice(0, -3);
+  const recentAvg = recent.reduce((a, b) => a + b, 0) / recent.length;
+  const beforeAvg = before.length ? before.reduce((a, b) => a + b, 0) / before.length : 0;
+  let kind = null;
+  if (spikes >= 4) kind = 'burst';
+  else if (beforeAvg < 0.03 && recentAvg > 0.18) kind = 'drop';
+  else if (beforeAvg > 0.12 && recentAvg < 0.02) kind = 'hush';
+  else if (spikes >= 2 && avg > 0.06) kind = 'beat';
+  if (kind) {
+    lastSoundEventAt = now;
+    remember('event', 'loud');
+    queueBurst([pick(SOUND_LINES[kind]), pick(SOUND_LINES[kind]), pick(EMOTES)], 4500);
+    S.hype = clamp(S.hype + 0.3, 0, 3);
+  }
+  return kind;
+}
+/* Facecam reactions (local; FaceDetector when available, motion fallback) */
+let faceState = { present: null, lastBox: null, stillSince: Date.now(), lastEventAt: 0 };
+async function facecamTick() {
+  const toggle = $('#facecamEnabled');
+  if (!toggle || !toggle.checked || !S.live) return;
+  if (Date.now() - faceState.lastEventAt < 25000) return;
+  let present = null, moved = 0;
+  try {
+    if ('FaceDetector' in window && video.readyState >= 2 && video.videoWidth) {
+      const det = new window.FaceDetector({ fastMode: true });
+      const faces = await det.detect(video);
+      present = faces.length > 0;
+      if (present && faceState.lastBox) {
+        const b = faces[0].boundingBox, o = faceState.lastBox;
+        moved = Math.abs(b.x - o.x) + Math.abs(b.y - o.y);
+      }
+      if (present) faceState.lastBox = faces[0].boundingBox;
+    }
+  } catch {}
+  if (present === null) {
+    // Fallback: camera energy — motion while a facecam source is likely
+    present = S.scene.motion > 2;
+    moved = S.scene.motion;
+  }
+  const was = faceState.present;
+  faceState.present = present;
+  if (was === true && present === false) {
+    faceState.lastEventAt = Date.now();
+    queueBurst(['streamer left??', 'BRB arc', 'chat we\'re unsupervised', 'he\'ll be back, probably'], 4000);
+  } else if (was === false && present === true) {
+    faceState.lastEventAt = Date.now();
+    queueBurst(['HE\'S BACK', 'welcome back!!', 'the face returns', 'we missed you (it was 30 seconds)'], 4000);
+  } else if (present && moved > 26) {
+    faceState.lastEventAt = Date.now();
+    queueBurst(['he\'s trying not to laugh', 'that face says everything', 'chat look at his face rn', 'the reaction is the content'], 4000);
+  } else if (present && moved < 1.5 && Date.now() - faceState.stillSince > 90000) {
+    faceState.lastEventAt = Date.now();
+    faceState.stillSince = Date.now();
+    queueBurst(['streamer is LOCKED in, no blinking', 'the focus face', 'blink challenge: streamer edition'], 4000);
+  }
+  if (moved >= 1.5) faceState.stillSince = Date.now();
+}
+setInterval(facecamTick, 3000);
+/* Channel history: recaps + follower snapshots for the channel page */
+function saveChannelHistory(recap) {
+  try {
+    const hist = JSON.parse(localStorage.getItem('streamsim-history') || '{"recaps":[],"followers":[]}');
+    if (recap) hist.recaps.push({ at: Date.now(), ...recap });
+    hist.recaps = hist.recaps.slice(-20);
+    const totalFollowers = 1200 + S.stats.follows;
+    hist.followers.push({ at: Date.now(), n: totalFollowers });
+    hist.followers = hist.followers.slice(-60);
+    localStorage.setItem('streamsim-history', JSON.stringify(hist));
+  } catch {}
+}
+setInterval(() => { if (S.live) saveChannelHistory(null); }, 300000);
+/* Repo analytics: real stars/downloads from GitHub, shown in-app */
+(async () => {
+  const el = $('#repoStats');
+  if (!el) return;
+  try {
+    const [repoRes, relRes] = await Promise.all([
+      fetch('https://api.github.com/repos/DarkMonkey98/StreamSim'),
+      fetch('https://api.github.com/repos/DarkMonkey98/StreamSim/releases'),
+    ]);
+    if (!repoRes.ok || !relRes.ok) throw new Error('github');
+    const repo = await repoRes.json(), releases = await relRes.json();
+    const downloads = releases.reduce((sum, r) => sum + (r.assets || []).reduce((a, x) => a + (x.download_count || 0), 0), 0);
+    const perRelease = releases.slice(0, 4).map((r) =>
+      `${r.tag_name}: ${(r.assets || []).reduce((a, x) => a + (x.download_count || 0), 0)} downloads`).join(' · ');
+    el.textContent = `⭐ ${repo.stargazers_count} stars · 🍴 ${repo.forks_count} forks · ⬇ ${downloads} total downloads${perRelease ? ' (' + perRelease + ')' : ''}`;
+  } catch {
+    el.textContent = 'Repo stats unavailable (offline?).';
+  }
+})();
+/* One-click update button */
+const updBtn = $('#oneClickUpdate');
+if (updBtn) updBtn.addEventListener('click', async () => {
+  const el = $('#updateStatus');
+  updBtn.disabled = true;
+  if (el) el.textContent = '⬇ Downloading the latest release and applying it…';
+  try {
+    const res = await fetch('/api/self-update', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'update failed');
+    if (el) el.textContent = `✅ Updated to ${data.updatedTo}. Close this window, restart start.bat, and refresh — settings and regulars are untouched.`;
+    systemSay(`Updated to ${data.updatedTo} — restart StreamSim to finish.`);
+  } catch (e) {
+    if (el) el.textContent = 'Update failed: ' + e.message + ' — you can still download the zip from Releases manually.';
+    updBtn.disabled = false;
+  }
+});
+/* Performance mode */
+const perfToggle = $('#perfMode');
+if (perfToggle) perfToggle.addEventListener('change', () => {
+  S.perfMode = perfToggle.checked;
+  document.body.classList.toggle('perf', S.perfMode);
+  systemSay(S.perfMode ? 'Performance mode on — lighter chat rendering for weak PCs.' : 'Performance mode off.');
+});
+/* Fan art card for the channel emote */
+const fanBtn = $('#fanArtBtn');
+if (fanBtn) fanBtn.addEventListener('click', () => {
+  const e = coinEmote();
+  const c = document.createElement('canvas'); c.width = 800; c.height = 800;
+  const x = c.getContext('2d');
+  const grad = x.createLinearGradient(0, 0, 800, 800);
+  grad.addColorStop(0, '#241547'); grad.addColorStop(1, '#0e2a4a');
+  x.fillStyle = grad; x.fillRect(0, 0, 800, 800);
+  x.fillStyle = '#ffd700'; x.font = 'bold 150px sans-serif'; x.textAlign = 'center';
+  x.fillText('★', 400, 340);
+  x.fillStyle = '#fff'; x.font = 'bold 72px sans-serif';
+  x.fillText(e, 400, 500);
+  x.font = '32px sans-serif'; x.fillStyle = '#cdbcf5';
+  x.fillText('official channel emote — fan art by chat', 400, 580);
+  const a = document.createElement('a');
+  a.download = e + '-fanart.png';
+  a.href = c.toDataURL('image/png');
+  a.click();
+  queueBurst([`someone made ${e} fan art!!`, 'the emote is canon now', `${e} ${e} ${e}`], 4000);
+});
+
 /* ---------------- boot ---------------- */
 /* memory panel: show what chat is working from */
 setInterval(() => {
@@ -2020,7 +2219,7 @@ try { applyAvatar(localStorage.getItem('streamsim-avatar')); } catch {}
 syncChannelRow();
 noteTopics(S.title + ' ' + (P().doing || ''));
 S.viewers = Math.round(S.target * 0.55);
-systemSay('StreamSim v1.2.0 — your simulated audience is filing in…');
+systemSay('StreamSim v1.3.0 — your simulated audience is filing in…');
 setTimeout(() => queueBurst([
   'first!!', 'hello hello', 'made it before it started, W', 'cozy stream incoming I can feel it',
   `hi ${nm()}!!`, 'chat is already elite today', 'I brought snacks', 'dream check: still chasing mine, how about everyone else',
