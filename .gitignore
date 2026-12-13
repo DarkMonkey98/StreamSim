@@ -1,0 +1,15 @@
+# Downloaded runtimes (start.bat / start.sh fetch these)
+tools/
+# Live stream segments + snapshots
+stream/*
+!stream/.gitkeep
+# Local settings / secrets — never commit API keys
+.env
+*.local.json
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
+*.log
