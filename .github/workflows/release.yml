@@ -1,0 +1,36 @@
+name: Release
+
+# Push a version tag (e.g. v1.2.0) and this builds the download zip and
+# publishes a GitHub Release with it attached — the Releases page stays
+# current on its own.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests
+        run: node tests/memory.test.js
+
+      - name: Build zip
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p "dist/StreamSim"
+          cp -r server.js start.bat start.sh README.md LICENSE public "dist/StreamSim/"
+          mkdir -p "dist/StreamSim/stream"
+          cd dist && zip -r "../streamsim-v${VERSION}.zip" StreamSim
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: StreamSim ${{ github.ref_name }}
+          generate_release_notes: true
+          files: streamsim-*.zip
