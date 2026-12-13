@@ -17,6 +17,8 @@ cloud, nothing posted anywhere.
 
 ![How StreamSim works](docs/how-it-works.png)
 
+![New in v1.3.0](docs/v130.png)
+
 > **Practice, not pretend.** StreamSim is for rehearsing, testing layouts, and
 > entertainment. The overlay carries an "AI SIMULATED CHAT" label — keep it
 > visible on public streams. It never creates accounts, never posts to
@@ -89,7 +91,15 @@ built-in **Demo scene** to test chat with zero setup.
 - **Question queue** — bots ask real questions and repeat them if ignored.
 - **Slow mode / sub-only mode** (chat complains about both), plus an
   **end-stream recap card** you can download and share.
-- **Auto-update check** against GitHub Releases, settings/crowd
+- **Sound-reactive crowd** — beat, burst, drop, and hush patterns in your
+  stream audio; **facecam reactions** when you laugh, leave, or lock in.
+- **Channel page** (`channel.html`) — follower graph, top regulars, channel
+  emote, lore, and past-stream recaps saved like VODs.
+- **Emote economy + time-of-day crowd** — chat coins your channel emote and
+  spams it; morning coffee chat differs from late-night chat.
+- **One-click update** from GitHub Releases, **bundled offline OCR**,
+  **performance mode** for weak PCs, and in-app **star/download stats**.
+- Settings/crowd
   **export & import**, and a downloadable **OBS scene collection** with the
   overlay pre-wired.
 

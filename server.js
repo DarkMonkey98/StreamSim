@@ -1,4 +1,4 @@
-// StreamSim v1.2.0 — local fake-audience server. No npm dependencies.
+// StreamSim v1.3.0 — local fake-audience server. No npm dependencies.
 // - Serves the web UI on http://localhost:8787
 // - Listens for an OBS RTMP stream on rtmp://localhost:1935/live (stream key: stream)
 // - Turns it into low-latency HLS for the preview + a fresh snapshot every 2s
@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const WEB_PORT = parseInt(process.env.STREAMSIM_WEB_PORT || '8787', 10);
 const RTMP_PORT = parseInt(process.env.STREAMSIM_RTMP_PORT || '1935', 10);
 // RTMP binds to localhost by default; set STREAMSIM_RTMP_BIND=0.0.0.0 to accept
@@ -120,12 +120,48 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png',
   '.m3u8': 'application/vnd.apple.mpegurl', '.ts': 'video/mp2t', '.ico': 'image/x-icon',
+  '.wasm': 'application/wasm', '.gz': 'application/gzip', '.gif': 'image/gif',
 };
 
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(body);
+}
+
+
+/* One-click self-update: download the latest GitHub release zip and
+   extract it over this folder. Only ever from DarkMonkey98/StreamSim,
+   only via this local endpoint. Restart start.bat afterwards. */
+async function selfUpdate() {
+  const relRes = await fetch('https://api.github.com/repos/DarkMonkey98/StreamSim/releases/latest',
+    { headers: { 'User-Agent': 'StreamSim' } });
+  if (!relRes.ok) throw new Error('could not reach GitHub releases');
+  const rel = await relRes.json();
+  const asset = (rel.assets || []).find((a) => /^streamsim-v[\d.]+\.zip$/.test(a.name));
+  if (!asset) throw new Error('no zip asset on latest release');
+  const zipRes = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'StreamSim' } });
+  if (!zipRes.ok) throw new Error('download failed');
+  const buf = Buffer.from(await zipRes.arrayBuffer());
+  const tmpZip = path.join(ROOT, '.update.zip');
+  const tmpDir = path.join(ROOT, '.update-tmp');
+  fs.writeFileSync(tmpZip, buf);
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const { execFileSync } = require('child_process');
+  if (process.platform === 'win32') {
+    execFileSync('powershell', ['-NoProfile', '-Command',
+      `Expand-Archive -Force -Path '${tmpZip}' -DestinationPath '${tmpDir}'`], { timeout: 120000 });
+  } else {
+    try { execFileSync('unzip', ['-o', tmpZip, '-d', tmpDir], { timeout: 120000 }); }
+    catch { execFileSync('python3', ['-m', 'zipfile', '-e', tmpZip, tmpDir], { timeout: 120000 }); }
+  }
+  const inner = path.join(tmpDir, 'StreamSim');
+  const srcDir = fs.existsSync(inner) ? inner : tmpDir;
+  fs.cpSync(srcDir, ROOT, { recursive: true, force: true });
+  fs.rmSync(tmpZip, { force: true });
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  return { updatedTo: rel.tag_name, restart: true };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -137,6 +173,11 @@ const server = http.createServer(async (req, res) => {
       version: VERSION, ingest: ingestState, liveSince,
       rtmp: `rtmp://localhost:${RTMP_PORT}/live`, streamKey: 'stream', lastError,
     });
+  }
+
+  if (p === '/api/self-update' && req.method === 'POST') {
+    try { return sendJson(res, 200, await selfUpdate()); }
+    catch (e) { return sendJson(res, 500, { error: String(e.message || e) }); }
   }
 
   if (p === '/api/snapshot') {

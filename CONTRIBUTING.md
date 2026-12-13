@@ -29,3 +29,8 @@ Thanks for helping make the fake crowd feel more real.
 Bump the version (search for the old version string), commit, then tag:
 `git tag v1.2.0 && git push --tags`. The Release workflow runs the tests,
 builds `streamsim-vX.Y.Z.zip`, and publishes it on the Releases page.
+
+**Every build, no exceptions:** update the GitHub repo description to match
+what the program does now, and update/add README images explaining the new
+parts (docs/*.png + demo.gif). A release whose page still describes the old
+version is not done.
