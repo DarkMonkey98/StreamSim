@@ -1,4 +1,4 @@
-// StreamSim v1.3.0 — simulated audience that watches your stream and chats.
+// StreamSim v1.4.0 — simulated audience that watches your stream and chats.
 'use strict';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -514,6 +514,9 @@ function generateLine(bot) {
   // Anchor-first: most lines tie to the screen, your words, or the last
   // 5 minutes. Generic filler only fills the gaps.
   if (chance(0.07)) { const ll = loreLine(); if (ll) return ll; }
+  if (chance(0.16)) { const pl = packLine(); if (pl) return pl; }
+  if (chance(0.10)) { const ll2 = localizedLine(); if (ll2) return ll2; }
+  if (chance(0.08)) { const pg = pluginLine(); if (pg) return pg; }
   if (chance(0.05)) return emoteLine();
   if (chance(0.04)) return daypartLine();
   const anchored = anchoredLine(bot);
@@ -1367,7 +1370,7 @@ function saveSettings() {
       ai: { enabled: $('#aiEnabled').checked, preset: $('#aiPreset').value, endpoint: $('#aiEndpoint').value, model: $('#aiModel').value, key: $('#aiKey').value },
       twitchChannel: $('#twitchChannel').value,
       kickChannel: $('#kickChannel').value, ytVideo: $('#ytVideo').value,
-      chaos: S.chaos, emoteChips: $('#emoteChips').checked,
+      chaos: S.chaos, emoteChips: $('#emoteChips').checked, pack: S.pack, language: S.language,
       tts: $('#ttsEnabled').checked, soundAlerts: $('#soundAlerts').checked,
       aiInterval: Math.round(aiIntervalMs / 1000),
     }));
@@ -1406,6 +1409,8 @@ function loadSettings() {
     if (saved.tts != null) $('#ttsEnabled').checked = saved.tts;
     if (saved.soundAlerts != null) $('#soundAlerts').checked = saved.soundAlerts;
     if (saved.aiInterval) { $('#aiInterval').value = saved.aiInterval; $('#aiInterval').dispatchEvent(new Event('input')); }
+    if (saved.pack) { S.pack = saved.pack; const ps = $('#packSelect'); if (ps) ps.value = saved.pack; }
+    if (saved.language) { S.language = saved.language; const ls = $('#langSelect'); if (ls) ls.value = saved.language; }
   } else setTarget(250);
   $('#chatSpeed').value = S.chatSpeed;
   $('#chatSpeed').dispatchEvent(new Event('input'));
@@ -1663,10 +1668,10 @@ setInterval(async () => {
 
 
 
-/* ---------------- v1.3.0: flow, lore, tools ----------------
+/* ---------------- v1.4.0: flow, lore, tools ----------------
    Chat lulls/surges, channel lore, breathing viewers, starting-soon,
    recap, slow/sub-only, troll drill, coach, question queue, updates. */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 S.flow = { mode: 'normal', until: 0 };
 S.peakViewers = 0; S.milestonesHit = new Set();
 S.slowMode = false; S.subOnly = false;
@@ -2017,7 +2022,7 @@ if (obsBtn) obsBtn.addEventListener('click', () => {
 });
 
 
-/* ---------------- v1.3.0: sound, facecam, channel, emotes ---------------- */
+/* ---------------- v1.4.0: sound, facecam, channel, emotes ---------------- */
 S.perfMode = false;
 S.channelEmote = '';
 try { S.channelEmote = localStorage.getItem('streamsim-emote') || ''; } catch {}
@@ -2201,6 +2206,178 @@ if (fanBtn) fanBtn.addEventListener('click', () => {
   queueBurst([`someone made ${e} fan art!!`, 'the emote is canon now', `${e} ${e} ${e}`], 4000);
 });
 
+
+/* ---------------- v1.4.0: packs, sources, plugins, languages ---------------- */
+S.pack = 'general';
+S.language = 'en';
+S.plugins = [];
+try { S.plugins = JSON.parse(localStorage.getItem('streamsim-plugins') || '[]'); } catch {}
+const GAME_PACKS = {
+  general: { label: 'General', lines: [] },
+  fps: { label: 'FPS / shooter', lines: [
+    'that flick was disgusting', 'check corners chat', 'clutch or kick', 'the crosshair placement is elite',
+    'one tap!!', 'rotate rotate rotate', 'that peek was brave', 'aim diff', 'eco round lets go', 'the spray control though',
+  ] },
+  racing: { label: 'Racing', lines: [
+    'that apex was perfect', 'late braking lets go', 'lap time is dropping', 'the racing line is clean',
+    'draft him!!', 'tire wear is gonna matter', 'that overtake was brave', 'sector 2 is where it happens',
+  ] },
+  horror: { label: 'Horror', lines: [
+    'do NOT open that door', 'chat I am scared', 'the sound design is evil', 'turn around. TURN AROUND',
+    'jump scare in 3... 2...', 'why is it so quiet', 'I am watching through my fingers', 'run. just run',
+  ] },
+  chatting: { label: 'Just chatting', lines: [
+    'story time is the best time', 'chat what are we talking about today', 'this is my favorite kind of stream',
+    'hot take incoming, I can feel it', 'the vibes are unmatched', 'someone ask a good question',
+  ] },
+  music: { label: 'Music production', lines: [
+    'that chord progression though', 'the mix is clean', 'add a little reverb, trust', 'this melody lives in my head now',
+    'the drop needs one more layer', 'producer chat rise up', 'that sample flip was genius',
+  ] },
+  rpg: { label: 'RPG / adventure', lines: [
+    'loot goblin mode activated', 'that boss has a second phase, calling it', 'save before the door chat',
+    'the build is coming together', 'side quest supremacy', 'that NPC knows something', 'grind arc',
+  ] },
+  sports: { label: 'Sports', lines: [
+    'what a play', 'the defense is asleep', 'chat we are so back', 'that call was robbery',
+    'momentum is real', 'clutch gene activated', 'the crowd is LOUD',
+  ] },
+};
+function packLine() {
+  const pack = GAME_PACKS[S.pack];
+  if (!pack || !pack.lines.length) return null;
+  if (S.scene.screenWords.length && chance(0.35)) {
+    return pick([
+      `the ${pick(S.scene.screenWords)} situation is getting serious`,
+      `chat, ${pick(S.scene.screenWords)}. thoughts?`,
+    ]);
+  }
+  return pick(pack.lines);
+}
+/* Viewer personas by source */
+const SOURCE_STYLES = {
+  regular: (t) => t,
+  raid: (t) => chance(0.5) ? t.toUpperCase() : t + ' RAID',
+  newcomer: (t) => chance(0.4) ? 'hi first time here, ' + t : t,
+  youtube: (t) => chance(0.5) ? t.charAt(0).toUpperCase() + t.slice(1) + '.' : t,
+  kick: (t) => chance(0.4) ? t + ' lol' : t,
+  twitch: (t) => chance(0.35) ? t + ' ' + pick(EMOTES) : t,
+};
+function botSource(bot) {
+  if (!bot.source) {
+    bot.source = bot.visits > 1 ? 'regular'
+      : pick(['regular', 'regular', 'newcomer', 'twitch', 'youtube', 'kick', 'raid']);
+  }
+  return bot.source;
+}
+function styleBySource(bot, text) {
+  const fn = SOURCE_STYLES[botSource(bot)] || SOURCE_STYLES.regular;
+  return fn(text);
+}
+/* Localization: chat lines + name flavor per language */
+const LANG_LINES = {
+  es: ['¡vamos chat!', 'qué buen stream', 'saludos desde México', 'esto está increíble', 'jajaja no puedo', 'buenas noches a todos', 'qué jugada', 'me encanta este canal'],
+  pt: ['bora chat!', 'que stream boa', 'salve do Brasil', 'isso foi incrível', 'kkkkk não acredito', 'boa noite pessoal', 'que jogada', 'amo esse canal'],
+  de: ['los gehts Chat!', 'was für ein Stream', 'Grüße aus Deutschland', 'das war unglaublich', 'ich kann nicht mehr', 'guten Abend alle', 'was für ein Spielzug', 'liebe diesen Kanal'],
+};
+const LANG_NAMES = {
+  es: ['mateo','sofia','diego','carmen','lucia','hugo','valentina','santiago','isabela','alejandro'],
+  pt: ['lucas','maria','pedro','ana','rafael','julia','gabriel','beatriz','thiago','larissa'],
+  de: ['lukas','mia','jonas','emma','finn','hannah','paul','lena','maximilian','sophie'],
+};
+function localizedLine() {
+  if (S.language === 'en' || !LANG_LINES[S.language]) return null;
+  return pick(LANG_LINES[S.language]);
+}
+function localizedName() {
+  const names = LANG_NAMES[S.language];
+  if (!names) return null;
+  return pick(names) + (chance(0.6) ? randi(2, 999) : pick(['_tv', 'plays', '_gamer', '']));
+}
+/* Plugin API: JSON chat packs / themes shared by the community.
+   Schema: {name, version, lines:[], emotes:[], theme:{accent,bg}} */
+function validatePlugin(p) {
+  if (!p || typeof p.name !== 'string' || !p.name.trim()) return 'plugin needs a name';
+  if (p.lines && !Array.isArray(p.lines)) return 'lines must be an array';
+  if (p.emotes && !Array.isArray(p.emotes)) return 'emotes must be an array';
+  if ((p.lines || []).length > 500) return 'too many lines (max 500)';
+  return null;
+}
+function installPlugin(p) {
+  const err = validatePlugin(p);
+  if (err) return err;
+  S.plugins = S.plugins.filter((x) => x.name !== p.name);
+  S.plugins.push({
+    name: p.name.slice(0, 60),
+    version: String(p.version || '1.0').slice(0, 20),
+    lines: (p.lines || []).map((l) => String(l).slice(0, 200)),
+    emotes: (p.emotes || []).map((e) => String(e).slice(0, 30)),
+    theme: p.theme && typeof p.theme === 'object' ? p.theme : null,
+  });
+  try { localStorage.setItem('streamsim-plugins', JSON.stringify(S.plugins)); } catch {}
+  if (p.theme && p.theme.accent) document.documentElement.style.setProperty('--accent', p.theme.accent);
+  return null;
+}
+function pluginLine() {
+  const withLines = S.plugins.filter((p) => p.lines.length);
+  if (!withLines.length) return null;
+  return pick(pick(withLines).lines);
+}
+/* Wire UI */
+const packSelect = $('#packSelect');
+if (packSelect) packSelect.addEventListener('change', () => {
+  S.pack = packSelect.value;
+  systemSay('Game pack: ' + GAME_PACKS[S.pack].label + ' — chat vocabulary updated.');
+  saveSettings();
+});
+const langSelect = $('#langSelect');
+if (langSelect) langSelect.addEventListener('change', () => {
+  S.language = langSelect.value;
+  systemSay(S.language === 'en' ? 'Chat language: English.' : 'Chat language updated — international viewers incoming.');
+  saveSettings();
+});
+const pluginBtn = $('#pluginImportBtn'), pluginFile = $('#pluginFile');
+if (pluginBtn && pluginFile) {
+  pluginBtn.addEventListener('click', () => pluginFile.click());
+  pluginFile.addEventListener('change', async () => {
+    try {
+      const p = JSON.parse(await pluginFile.files[0].text());
+      const err = installPlugin(p);
+      systemSay(err ? 'Plugin rejected: ' + err : `Plugin installed: ${p.name} v${p.version || '1.0'} (${(p.lines || []).length} lines)`);
+      renderPluginList();
+    } catch { systemSay('That file is not a valid StreamSim plugin JSON.'); }
+  });
+}
+function renderPluginList() {
+  const el = $('#pluginList');
+  if (!el) return;
+  el.textContent = S.plugins.length
+    ? 'Installed: ' + S.plugins.map((p) => `${p.name} v${p.version}`).join(' · ')
+    : 'No plugins installed. See plugins/example.json in the repo.';
+}
+renderPluginList();
+/* Mobile companion link + QR */
+(async () => {
+  const el = $('#mobileLink');
+  if (!el) return;
+  try {
+    const d = await (await fetch('/api/control-token')).json();
+    if (d.webBind !== '0.0.0.0' || !d.lanIp) {
+      el.innerHTML = '📱 Mobile companion: restart with <code>STREAMSIM_WEB_BIND=0.0.0.0</code> to open chat controls on your phone over home Wi-Fi.';
+      return;
+    }
+    const url = `http://${d.lanIp}:${d.webPort}/mobile.html?token=${d.token}`;
+    el.innerHTML = `📱 Mobile companion: <a href="${url}" target="_blank" rel="noopener">${url}</a><br>` +
+      `<img alt="QR code for mobile companion" width="150" height="150" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}">`;
+  } catch {
+    el.textContent = '📱 Mobile companion unavailable.';
+  }
+})();
+
+/* Apply source styling to every bot message */
+const _botSayStyled = botSay;
+botSay = function (bot, text) { _botSayStyled(bot, styleBySource(bot, text)); };
+
 /* ---------------- boot ---------------- */
 /* memory panel: show what chat is working from */
 setInterval(() => {
@@ -2219,7 +2396,7 @@ try { applyAvatar(localStorage.getItem('streamsim-avatar')); } catch {}
 syncChannelRow();
 noteTopics(S.title + ' ' + (P().doing || ''));
 S.viewers = Math.round(S.target * 0.55);
-systemSay('StreamSim v1.3.0 — your simulated audience is filing in…');
+systemSay('StreamSim v1.4.0 — your simulated audience is filing in…');
 setTimeout(() => queueBurst([
   'first!!', 'hello hello', 'made it before it started, W', 'cozy stream incoming I can feel it',
   `hi ${nm()}!!`, 'chat is already elite today', 'I brought snacks', 'dream check: still chasing mine, how about everyone else',

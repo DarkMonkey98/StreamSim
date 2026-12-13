@@ -9,7 +9,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">StreamSim <span class="ver">v1.3.0</span></div>
+  <div class="brand">StreamSim <span class="ver">v1.4.0</span></div>
   <div class="headSpacer"></div>
   <div class="headStats">
     <span id="liveBadge" class="badge off">OFFLINE</span>
@@ -185,6 +185,24 @@
         <label>Bot-to-bot banter <b data-mixlabel="banter"></b></label>
         <input type="range" data-mix="banter" min="0" max="100" value="40">
         <label class="check"><input type="checkbox" id="familyFriendly" checked> Keep it wholesome</label>
+        <label>🎮 Game-aware pack</label>
+        <select id="packSelect">
+          <option value="general">General</option>
+          <option value="fps">FPS / shooter</option>
+          <option value="racing">Racing</option>
+          <option value="horror">Horror</option>
+          <option value="chatting">Just chatting</option>
+          <option value="music">Music production</option>
+          <option value="rpg">RPG / adventure</option>
+          <option value="sports">Sports</option>
+        </select>
+        <label>🌍 Chat language</label>
+        <select id="langSelect">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="pt">Português</option>
+          <option value="de">Deutsch</option>
+        </select>
       </div>
 
       <div class="ctlCard">
@@ -248,6 +266,12 @@
           <a href="channel.html" target="_blank" rel="noopener"><button type="button">📺 Open channel page</button></a>
         </div>
         <p class="hint" id="repoStats">Loading repo stats…</p>
+        <div class="row wrap">
+          <button id="pluginImportBtn">🧩 Install plugin (JSON)…</button>
+          <input type="file" id="pluginFile" accept="application/json" hidden>
+        </div>
+        <p class="hint" id="pluginList"></p>
+        <p class="hint" id="mobileLink">📱 Mobile companion…</p>
         <div class="row wrap">
           <button id="exportSettings">⬇ Export settings + crowd</button>
           <button id="importSettingsBtn">⬆ Import…</button>

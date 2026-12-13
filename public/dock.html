@@ -44,9 +44,11 @@
 'use strict';
 const chatEl = document.getElementById('chat');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+let controlToken = new URLSearchParams(location.search).get('token') || '';
+if (!controlToken) fetch('/api/control-token').then((r) => r.json()).then((d) => { controlToken = d.token || ''; }).catch(() => {});
 function control(obj) {
   fetch('/api/overlay/event', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'control', ...obj }) }).catch(() => {});
+    body: JSON.stringify({ type: 'control', token: controlToken, ...obj }) }).catch(() => {});
 }
 document.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => control({ action: b.dataset.action })));
 document.querySelectorAll('[data-moment]').forEach((b) => b.addEventListener('click', () => control({ action: 'moment', moment: b.dataset.moment })));
