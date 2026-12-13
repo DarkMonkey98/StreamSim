@@ -84,6 +84,8 @@ src += `
   assert(stats.avgLen > 7 && stats.avgLen < 15, 'audit: average length realistic');
   assert(stats.unique > 0.9, 'audit: names rarely repeat');
   assert(audit.every(n => /^[A-Za-z0-9_]{4,25}$/.test(n)), 'audit: all platform-valid');
+  const trailingUnderscore = audit.filter(n => /_+$/.test(n)).length;
+  assert(trailingUnderscore > 40, 'audit: trailing-underscore taken-name pattern fires (' + trailingUnderscore + '/2000)');
   // Anchored lines reference the actual screen / speech
   S.scene.screenText = 'BOSS FIGHT - PHASE 2';
   S.scene.screenWords = ['boss','fight','phase'];

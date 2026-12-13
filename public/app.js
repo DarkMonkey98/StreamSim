@@ -120,8 +120,8 @@ const WANTS = [
 const bots = [];
 const usedNames = new Set();
 /* Username generator: mimics the patterns real chatters use (lowercase
-   mashups, birth years, underscores, fandom words, the odd typo) without
-   copying any real person's name. */
+   mashups, birth years, underscores, trailing underscores when a name was
+   taken, fandom words, the odd typo) without copying any real person's name. */
 const FIRST_NAMES = ['mike','sarah','jake','emma','chris','alex','sam','jordan','taylor','casey','riley','jamie','morgan','drew','kyle','ashley','brian','nicole','kevin','lauren','ryan','megan','justin','amber','tyler','rachel','brandon','kayla','austin','hannah','derek','erin','marcus','julia','nathan','olivia','caleb','mia','ethan','zoe','luke','ava','noah','ella','owen','ruby','leo','nora','adam','lily','ben','grace','tom','anna','joe','kate','dan','amy','rob','kim','tim','sue','max','ivy','cole','jade','reed','paige','seth','tara','wade','faye','hugo','lena','omar','priya','kenji','yuki','mateo','sofia','ivan','anya','lars','freya','diego','carmen'];
 const HANDLE_WORDS = ['boost','drift','clutch','pixel','loot','respawn','vtec','civic','turbo','apex','nova','echo','static','velvet','midnight','coffee','waffle','pickle','noodle','goblin','wizard','knight','ghost','shadow','storm','ember','frost','solar','lunar','cosmic','rusty','dusty','sleepy','quiet','feral','mellow','brave','lucky','tiny','giant','rapid','sneaky','grumpy','happy','salty','spicy','crispy','soggy','wobbly','chunky','skinny','funky','groovy','retro','vapor','neon','glitch','cipher','orbit','comet','meteor','tundra','harbor','meadow','willow','maple','cedar','birch','stone','river','ocean','desert','canyon','summit','valley','ridge','cliff','cave','forge','anvil','hammer','wrench','gear','piston','axle','rotor','diesel','octane','nitro','slip','grip','quest','raid','dungeon','craft','mine','build','farm','hunt','fish','camp','trail','peak','wave','tide','reef','dune','mesa','grove','fern','moss','pine','oak','elm','ash'];
 const HANDLE_SUFFIX = ['tv','plays','live','gg','irl','zone','club','fan','gaming','streams','vibes','arc','era','core','max','pro','god','king','queen','dad','mom','uncle','bro','guy','girl','dude','man','kid','cat','dog','fox','owl','wolf','bear','frog','duck','goat','pig','cow','bee','ant','elk','yak','emu','koi','jay','rex','max','sam','tom','ben','joe','kim','amy','sue','tim','rob','dan','kat','liz','meg','jen','ash','sky','ray','jay','kay','fay','may','joy','hope','faith','grace','rose','lily','iris','ruby','pearl','opal','jade','onyx','flint','slate','basalt'];
@@ -132,10 +132,11 @@ function realisticName() {
   const w = () => pick(HANDLE_WORDS), f = () => pick(FIRST_NAMES), suf = () => pick(HANDLE_SUFFIX);
   const num = () => chance(0.55) ? pick(HANDLE_NUMBERS) : randi(2, 999);
   let name;
-  if (style < 0.17) name = f() + randi(1978, 2009);                        // mike1998
-  else if (style < 0.27) name = f() + num();                               // sarah42, jake420
-  else if (style < 0.39) name = (() => { let a=w(), b=w(); while (b===a) b=w(); return a + b; })() + (chance(0.55) ? num() : '');    // sleepyfrog, boostdrift42
-  else if (style < 0.48) name = f() + '_' + w() + (chance(0.3) ? num() : '');                           // sarah_coffee
+  if (style < 0.15) name = f() + randi(1978, 2009);                        // mike1998
+  else if (style < 0.25) name = f() + num();                               // sarah42, jake420
+  else if (style < 0.36) name = (() => { let a=w(), b=w(); while (b===a) b=w(); return a + b; })() + (chance(0.55) ? num() : '');    // sleepyfrog, boostdrift42
+  else if (style < 0.41) name = pick([w() + w(), f() + w(), w(), f()]) + (chance(0.35) ? num() : '') + pick(['_', '_', '__']);    // sleepyfox_, sarah99_ (name was taken)
+  else if (style < 0.49) name = f() + '_' + w() + (chance(0.3) ? num() : '');                           // sarah_coffee
   else if (style < 0.54) name = (() => { let a=w(), b=w(); while (b===a) b=w(); return a + '_' + b; })() + (chance(0.4) ? num() : '');
   else if (style < 0.60) name = pick(['just','its','im','the','not','real','probably','maybe','definitely','officially']) + f() + (chance(0.5) ? num() : '');
   else if (style < 0.66) name = f() + pick(PLACES) + (chance(0.45) ? num() : ''); // mikeohio
