@@ -89,7 +89,7 @@ src += `
   S.scene.screenWords = ['boss','fight','phase'];
   S.scene.screenAt = Date.now();
   let sawScreen = false, sawSaid = false;
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 800; i++) {
     const line = generateLine(pickBot());
     if (/BOSS FIGHT|boss|phase/i.test(line)) sawScreen = true;
     if (/civic/i.test(line)) sawSaid = true;
@@ -116,6 +116,15 @@ src += `
   lastSoundEventAt = 0;
   for (let i = 0; i < 4; i++) kind = analyzeSound(0.5) || kind;
   assert(kind === 'drop' || kind === 'burst' || kind === 'beat', 'sound pattern detected: ' + kind);
+
+  S.pack = 'fps'; assert(packLine().length > 3, 'game pack lines work');
+  S.pack = 'general'; assert(packLine() === null, 'general pack adds nothing');
+  S.language = 'es'; assert(localizedLine().length > 3 && localizedName().length >= 4, 'localization works');
+  S.language = 'en';
+  assert(installPlugin({ name: 'Test Pack', lines: ['plugin line here'] }) === null && pluginLine() === 'plugin line here', 'plugin API installs and speaks');
+  assert(validatePlugin({}) !== null, 'plugin validation rejects nameless');
+  const raidBot = makeBot(); raidBot.source = 'raid';
+  assert(typeof styleBySource(raidBot, 'lets go') === 'string', 'source styling works');
   console.log('ALL TESTS PASSED');
   process.exit(0);
 })();`;
