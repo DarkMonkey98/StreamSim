@@ -1,4 +1,4 @@
-// StreamSim v1.4.0 — simulated audience that watches your stream and chats.
+// StreamSim v1.4.2 — simulated audience that watches your stream and chats.
 'use strict';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -1668,10 +1668,10 @@ setInterval(async () => {
 
 
 
-/* ---------------- v1.4.0: flow, lore, tools ----------------
+/* ---------------- v1.4.2: flow, lore, tools ----------------
    Chat lulls/surges, channel lore, breathing viewers, starting-soon,
    recap, slow/sub-only, troll drill, coach, question queue, updates. */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.2';
 S.flow = { mode: 'normal', until: 0 };
 S.peakViewers = 0; S.milestonesHit = new Set();
 S.slowMode = false; S.subOnly = false;
@@ -2022,7 +2022,7 @@ if (obsBtn) obsBtn.addEventListener('click', () => {
 });
 
 
-/* ---------------- v1.4.0: sound, facecam, channel, emotes ---------------- */
+/* ---------------- v1.4.2: sound, facecam, channel, emotes ---------------- */
 S.perfMode = false;
 S.channelEmote = '';
 try { S.channelEmote = localStorage.getItem('streamsim-emote') || ''; } catch {}
@@ -2207,7 +2207,7 @@ if (fanBtn) fanBtn.addEventListener('click', () => {
 });
 
 
-/* ---------------- v1.4.0: packs, sources, plugins, languages ---------------- */
+/* ---------------- v1.4.2: packs, sources, plugins, languages ---------------- */
 S.pack = 'general';
 S.language = 'en';
 S.plugins = [];
@@ -2396,7 +2396,7 @@ try { applyAvatar(localStorage.getItem('streamsim-avatar')); } catch {}
 syncChannelRow();
 noteTopics(S.title + ' ' + (P().doing || ''));
 S.viewers = Math.round(S.target * 0.55);
-systemSay('StreamSim v1.4.0 — your simulated audience is filing in…');
+systemSay('StreamSim v1.4.2 — your simulated audience is filing in…');
 setTimeout(() => queueBurst([
   'first!!', 'hello hello', 'made it before it started, W', 'cozy stream incoming I can feel it',
   `hi ${nm()}!!`, 'chat is already elite today', 'I brought snacks', 'dream check: still chasing mine, how about everyone else',
