@@ -648,9 +648,12 @@ setInterval(() => {
     const x = (i / 89) * c.width, y = c.height - 3 - (v / max) * (c.height - 8);
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   });
-  ctx.strokeStyle = '#9147ff'; ctx.lineWidth = 2; ctx.stroke();
+  const accent = typeof getComputedStyle === 'function'
+    ? getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() : '';
+  const isHex = /^#[0-9a-f]{6}$/i.test(accent);
+  ctx.strokeStyle = isHex ? accent : '#9147ff'; ctx.lineWidth = 2; ctx.stroke();
   ctx.lineTo(c.width, c.height); ctx.lineTo(0, c.height); ctx.closePath();
-  ctx.fillStyle = 'rgba(145,71,255,.18)'; ctx.fill();
+  ctx.fillStyle = isHex ? accent + '2e' : 'rgba(145,71,255,.18)'; ctx.fill();
 }, 2000);
 
 function setLive(on, label) {
@@ -1267,7 +1270,9 @@ function syncChannelRow() {
   $('#avatarInitial').textContent = (nm()[0] || 'S').toUpperCase();
   $('#channelMeta').textContent = fmt(1200 + S.stats.follows) + ' followers';
 }
+const THEMES = ['twitch', 'youtube', 'kick', 'midnight', 'sunset'];
 function applyTheme(theme) {
+  if (!THEMES.includes(theme)) theme = 'twitch';
   S.theme = theme;
   document.documentElement.dataset.theme = theme;
   $$('#themeRow .themeBtn').forEach((b) => b.classList.toggle('active', b.dataset.theme === theme));

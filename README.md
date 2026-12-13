@@ -107,7 +107,7 @@ built-in **Demo scene** to test chat with zero setup.
 
 ## Themes & profile
 
-Twitch, YouTube, Kick, and Midnight themes re-skin the whole page, chat, and
+Twitch, YouTube, Kick, Midnight, and Sunset themes re-skin the whole page, chat, and
 overlay. Set your stream title above your name, upload a profile picture, and
 tell chat who you are and what your dream is — they'll root for you by name.
 

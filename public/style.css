@@ -23,6 +23,12 @@ html[data-theme="midnight"] {
   --accentSoft: #12263f; --mention: #7cc4ff; --viewer: #7cc4ff; --onAccent: #fff;
   --red: #eb0400; --radius: 12px;
 }
+html[data-theme="sunset"] {
+  --bg: #190f12; --panel: #211418; --panel2: #2c1c20; --border: #3d272c;
+  --text: #fff0e8; --muted: #c4a29a; --accent: #ff7a45; --accent2: #f0522e;
+  --accentSoft: #3d1e14; --mention: #ffa25e; --viewer: #ffb26b; --onAccent: #2b1206;
+  --red: #eb0400; --radius: 12px;
+}
 /* platform-flavored chat */
 html[data-theme="youtube"] body { font-family: Roboto, "Segoe UI", Arial, sans-serif; }
 html[data-theme="youtube"] .msg .name { color: #aaaaaa !important; font-weight: 500; }
@@ -32,6 +38,9 @@ html[data-theme="youtube"] .badge { border-radius: 3px; }
 html[data-theme="kick"] .brand { letter-spacing: .4px; }
 html[data-theme="kick"] button.primary { font-weight: 800; }
 html[data-theme="kick"] .msg .name { font-weight: 700; }
+html[data-theme="sunset"] .brand { letter-spacing: .3px; }
+html[data-theme="sunset"] button.primary { font-weight: 700; }
+html[data-theme="sunset"] .msg.streamer { border-left-color: var(--accent); }
 html, body { margin: 0; background: var(--bg); color: var(--text);
   font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; }
 header { display: flex; align-items: center; gap: 14px; padding: 8px 14px;
