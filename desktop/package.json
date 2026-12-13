@@ -1,6 +1,6 @@
 {
   "name": "streamsim-desktop",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "description": "StreamSim desktop app wrapper",
   "main": "main.js",
   "scripts": {
