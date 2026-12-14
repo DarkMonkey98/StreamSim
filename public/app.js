@@ -1,4 +1,4 @@
-// StreamSim v1.4.2 — simulated audience that watches your stream and chats.
+// StreamSim v1.4.3 — simulated audience that watches your stream and chats.
 'use strict';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -1671,7 +1671,7 @@ setInterval(async () => {
 /* ---------------- v1.4.2: flow, lore, tools ----------------
    Chat lulls/surges, channel lore, breathing viewers, starting-soon,
    recap, slow/sub-only, troll drill, coach, question queue, updates. */
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.3';
 S.flow = { mode: 'normal', until: 0 };
 S.peakViewers = 0; S.milestonesHit = new Set();
 S.slowMode = false; S.subOnly = false;
@@ -1958,7 +1958,7 @@ function versionNewer(latest, current) {
   const el = $('#updateStatus');
   if (!el) return;
   try {
-    const res = await fetch('https://api.github.com/repos/DarkMonkey98/StreamSim/releases/latest');
+    const res = await fetch('https://api.github.com/repos/beef-yogurt/StreamSim/releases/latest');
     if (!res.ok) throw new Error('no release');
     const rel = await res.json();
     if (versionNewer(rel.tag_name, APP_VERSION)) {
@@ -2147,8 +2147,8 @@ setInterval(() => { if (S.live) saveChannelHistory(null); }, 300000);
   if (!el) return;
   try {
     const [repoRes, relRes] = await Promise.all([
-      fetch('https://api.github.com/repos/DarkMonkey98/StreamSim'),
-      fetch('https://api.github.com/repos/DarkMonkey98/StreamSim/releases'),
+      fetch('https://api.github.com/repos/beef-yogurt/StreamSim'),
+      fetch('https://api.github.com/repos/beef-yogurt/StreamSim/releases'),
     ]);
     if (!repoRes.ok || !relRes.ok) throw new Error('github');
     const repo = await repoRes.json(), releases = await relRes.json();
@@ -2396,7 +2396,7 @@ try { applyAvatar(localStorage.getItem('streamsim-avatar')); } catch {}
 syncChannelRow();
 noteTopics(S.title + ' ' + (P().doing || ''));
 S.viewers = Math.round(S.target * 0.55);
-systemSay('StreamSim v1.4.2 — your simulated audience is filing in…');
+systemSay('StreamSim v1.4.3 — your simulated audience is filing in…');
 setTimeout(() => queueBurst([
   'first!!', 'hello hello', 'made it before it started, W', 'cozy stream incoming I can feel it',
   `hi ${nm()}!!`, 'chat is already elite today', 'I brought snacks', 'dream check: still chasing mine, how about everyone else',
